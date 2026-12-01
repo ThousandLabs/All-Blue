@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.outlined.DocumentScanner
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -473,9 +474,36 @@ private fun ToolsTab() {
             android.os.Handler(android.os.Looper.getMainLooper()).post { Nav.busy.value = null; Nav.push(Screen.ImagesToPdf(files)) }
         }.start()
     }
+    // Scanner de documents : bords détectés, recadrage, filtres, plusieurs pages, puis PDF enregistré et ouvert
+    val scanLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
+        if (r.resultCode != android.app.Activity.RESULT_OK) return@rememberLauncherForActivityResult
+        val uri = com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult.fromActivityResultIntent(r.data)?.pdf?.uri
+            ?: return@rememberLauncherForActivityResult
+        val out = File(Files.outputFolder(), "Scan ${java.text.SimpleDateFormat("yyyy-MM-dd HH-mm-ss", java.util.Locale.FRANCE).format(java.util.Date())}.pdf")
+        val ok = runCatching {
+            context.contentResolver.openInputStream(uri)!!.use { input -> out.outputStream().use { input.copyTo(it) } }
+        }.isSuccess
+        if (ok) {
+            Files.toast(context, "Scan enregistré dans Documents/All Blue")
+            Nav.open(Doc(out, out.name))
+        } else Files.toast(context, "Le scan n'a pas pu être enregistré.")
+    }
+    fun lancerScanner() {
+        val activite = context as? android.app.Activity ?: return
+        val options = com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions.Builder()
+            .setGalleryImportAllowed(true)
+            .setPageLimit(60)
+            .setResultFormats(com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions.RESULT_FORMAT_PDF)
+            .setScannerMode(com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions.SCANNER_MODE_FULL)
+            .build()
+        com.google.mlkit.vision.documentscanner.GmsDocumentScanning.getClient(options).getStartScanIntent(activite)
+            .addOnSuccessListener { scanLauncher.launch(androidx.activity.result.IntentSenderRequest.Builder(it).build()) }
+            .addOnFailureListener { Files.toast(context, "Scanner indisponible : les services Google du téléphone sont nécessaires (connexion requise la première fois).") }
+    }
     var showDuplicates by remember { mutableStateOf(false) }
     LazyColumn {
         item { SectionTitle("Créer") }
+        item { Place(Icons.Outlined.DocumentScanner, "Scanner un document", "Bords détectés, recadrage et netteté automatiques, plusieurs pages") { lancerScanner() } }
         item { Place(Icons.Outlined.MergeType, "Fusionner des PDF", "Assembler plusieurs PDF en un seul") { pickPdfs.launch(arrayOf("application/pdf")) } }
         item {
             Place(Icons.Outlined.Image, "Photos en PDF", "Vos photos ou captures en un seul PDF") {
@@ -699,6 +727,7 @@ private val GUIDE = listOf(
     "Envoyer une partie d'un PDF" to "Menu > Envoyer certaines pages, puis tapez par exemple « 1-3, 5 ». Ou Menu > Page actuelle en image.",
     "Présenter un PowerPoint" to "Ouvrez le fichier, puis Menu > Mode présentation : les diapos s'affichent une par une, en plein écran. Glissez vers la gauche ou touchez le bord droit pour avancer, le bord gauche pour reculer. Pour sortir, touchez « Quitter » en bas à droite ou faites retour. Les PowerPoint s'affichent toujours à leur taille d'origine, pour que le texte reste dans ses cadres.",
     "Transformer un Word, Excel ou PowerPoint en PDF" to "Ouvrez le fichier, Menu > Exporter en PDF, puis choisissez « Enregistrer au format PDF » comme imprimante.",
+    "Scanner un document papier" to "Onglet Outils > Scanner un document. Cadrez la feuille : les bords sont détectés tout seuls, ajoutez autant de pages que nécessaire, puis validez. Le PDF est rangé dans Documents/All Blue et s'ouvre directement.",
     "Assembler plusieurs PDF ou des photos" to "Onglet Outils > Fusionner des PDF, ou Photos en PDF. Les fichiers créés sont rangés dans Documents/All Blue.",
     "Retrouver un document" to "Loupe en haut de l'accueil : tapez une partie du nom. Activez « Chercher aussi dans le contenu » pour trouver un mot à l'intérieur des documents.",
     "Récupérer l'original après une modification" to "Outils > Copies de secours : l'original y est gardé avant chaque modification. « Restaurer » le recrée dans Documents/All Blue.",

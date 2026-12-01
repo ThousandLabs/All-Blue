@@ -25,6 +25,7 @@ Les anciens formats Office (.doc, .xls, .ppt) ne sont pas pris en charge : All B
 - Stylo, surligneur, texte, signature (dessinée une fois, réutilisable).
 - Masquage définitif d'une information (numéro, adresse…) avant envoi.
 - Pages : pivoter, supprimer, réorganiser, extraire.
+- Scanner de documents : bords détectés, recadrage et netteté automatiques, plusieurs pages, PDF prêt à envoyer.
 - Fusion de plusieurs PDF, photos en PDF, compression pour WhatsApp.
 - Ajouter ou retirer un mot de passe.
 - Copie de secours automatique de l'original avant chaque modification.
@@ -68,6 +69,7 @@ Les mises à jour suivantes s'installent depuis l'appli (Réglages > Mises à jo
 
 ## Nouveautés
 
+- **Version 6** : scanner de documents (Outils > Scanner un document) : la feuille est détectée et recadrée toute seule, plusieurs pages, PDF rangé dans Documents/All Blue.
 - **Version 5** : PowerPoint affichés fidèlement : couleurs du thème, fonds de diapo, formes rondes et arrondies, transparence, textes des modèles bien placés, puces, tableaux en couleur ; plus aucun texte qui se superpose.
 - **Version 4** : liste des récents sans doublons ; un document rouvert, même depuis WhatsApp ou un autre dossier, remonte en haut au lieu d'être ajouté une nouvelle fois, et les doublons déjà présents sont retirés.
 - **Version 3** : thème clair par défaut, thème sombre et couleur principale au choix ; quatre icônes qui changent selon le moment de la journée.

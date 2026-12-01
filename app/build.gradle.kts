@@ -82,4 +82,6 @@ dependencies {
 
     // Reconnaissance du texte (OCR) hors ligne, modèle intégré à l'appli
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    // Scanner de documents (détection des bords, recadrage, filtres) : module Google téléchargé à la première utilisation
+    implementation("com.google.android.gms:play-services-mlkit-document-scanner:16.0.0-beta1")
 }
