@@ -727,6 +727,8 @@ private val GUIDE = listOf(
     "Envoyer une partie d'un PDF" to "Menu > Envoyer certaines pages, puis tapez par exemple « 1-3, 5 ». Ou Menu > Page actuelle en image.",
     "Présenter un PowerPoint" to "Ouvrez le fichier, puis Menu > Mode présentation : les diapos s'affichent une par une, en plein écran. Glissez vers la gauche ou touchez le bord droit pour avancer, le bord gauche pour reculer. Pour sortir, touchez « Quitter » en bas à droite ou faites retour. Les PowerPoint s'affichent toujours à leur taille d'origine, pour que le texte reste dans ses cadres.",
     "Transformer un Word, Excel ou PowerPoint en PDF" to "Ouvrez le fichier, Menu > Exporter en PDF, puis choisissez « Enregistrer au format PDF » comme imprimante.",
+    "Remplir un formulaire PDF" to "Ouvrez le PDF, menu ⋮ > Remplir le formulaire : chaque champ s'affiche dans une liste. Une copie remplie est créée à côté de l'original. Si le PDF n'a pas de champs, écrivez dessus avec l'outil Texte.",
+    "Numéros de page et filigrane" to "Menu ⋮ d'un PDF > Numéroter les pages, ou Ajouter un filigrane (COPIE, CONFIDENTIEL…). Une copie est créée, l'original ne change pas.",
     "Scanner un document papier" to "Onglet Outils > Scanner un document. Cadrez la feuille : les bords sont détectés tout seuls, ajoutez autant de pages que nécessaire, puis validez. Le PDF est rangé dans Documents/All Blue et s'ouvre directement.",
     "Assembler plusieurs PDF ou des photos" to "Onglet Outils > Fusionner des PDF, ou Photos en PDF. Les fichiers créés sont rangés dans Documents/All Blue.",
     "Retrouver un document" to "Loupe en haut de l'accueil : tapez une partie du nom. Activez « Chercher aussi dans le contenu » pour trouver un mot à l'intérieur des documents.",

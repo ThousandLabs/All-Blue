@@ -125,6 +125,97 @@ object PdfTools {
         }
     }
 
+    // ---------- Numéros de page, filigrane, formulaires ----------
+
+    /** Ajoute « n / total » en bas au centre de chaque page. */
+    fun addPageNumbers(src: File, out: File) {
+        load(src).use { doc ->
+            val font = PDType1Font.HELVETICA
+            val total = doc.numberOfPages
+            doc.pages.forEachIndexed { i, page ->
+                val box = page.cropBox
+                val label = "${i + 1} / $total"
+                val size = 10f
+                val w = font.getStringWidth(label) / 1000f * size
+                PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
+                    cs.beginText()
+                    cs.setFont(font, size)
+                    cs.setNonStrokingColor(0.25f, 0.25f, 0.25f)
+                    cs.newLineAtOffset(box.lowerLeftX + (box.width - w) / 2f, box.lowerLeftY + 18f)
+                    cs.showText(label)
+                    cs.endText()
+                }
+            }
+            doc.save(out)
+        }
+    }
+
+    /** Filigrane en diagonale, gris et transparent, au centre de chaque page. */
+    fun addWatermark(src: File, text: String, out: File) {
+        load(src).use { doc ->
+            val font = PDType1Font.HELVETICA_BOLD
+            val label = encodable(font, text).ifBlank { "CONFIDENTIEL" }
+            val gs = PDExtendedGraphicsState().apply { nonStrokingAlphaConstant = 0.16f }
+            doc.pages.forEach { page ->
+                val box = page.cropBox
+                val diag = kotlin.math.sqrt(box.width * box.width + box.height * box.height)
+                val unit = font.getStringWidth(label) / 1000f
+                val size = (diag * 0.7f / unit.coerceAtLeast(0.1f)).coerceIn(18f, 120f)
+                val w = unit * size
+                val angle = kotlin.math.atan2(box.height, box.width)
+                PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
+                    cs.setGraphicsStateParameters(gs)
+                    cs.beginText()
+                    cs.setFont(font, size)
+                    cs.setNonStrokingColor(0.45f, 0.45f, 0.45f)
+                    val cx = box.lowerLeftX + box.width / 2f
+                    val cy = box.lowerLeftY + box.height / 2f
+                    val m = com.tom_roush.pdfbox.util.Matrix.getRotateInstance(angle.toDouble(), cx, cy)
+                    m.translate(-w / 2f, -size / 3f)
+                    cs.setTextMatrix(m)
+                    cs.showText(label)
+                    cs.endText()
+                }
+            }
+            doc.save(out)
+        }
+    }
+
+    /** Champ d'un formulaire PDF : texte ou case à cocher. */
+    data class FormField(val name: String, val label: String, val value: String, val checkbox: Boolean)
+
+    fun formFields(src: File): List<FormField> = runCatching {
+        load(src).use { doc ->
+            val form = doc.documentCatalog.acroForm ?: return@use emptyList()
+            form.fieldTree.mapNotNull { f ->
+                val label = (f.alternateFieldName?.takeIf { it.isNotBlank() } ?: f.partialName ?: f.fullyQualifiedName).orEmpty()
+                when (f) {
+                    is com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField ->
+                        if (f.isReadOnly) null else FormField(f.fullyQualifiedName, label, f.valueAsString.orEmpty(), false)
+                    is com.tom_roush.pdfbox.pdmodel.interactive.form.PDCheckBox ->
+                        if (f.isReadOnly) null else FormField(f.fullyQualifiedName, label, if (f.isChecked) "1" else "", true)
+                    else -> null
+                }
+            }
+        }
+    }.getOrDefault(emptyList())
+
+    fun fillForm(src: File, values: Map<String, String>, out: File) {
+        load(src).use { doc ->
+            val form = doc.documentCatalog.acroForm ?: throw IllegalStateException("Pas de formulaire")
+            form.needAppearances = true
+            values.forEach { (name, v) ->
+                when (val f = form.getField(name)) {
+                    is com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField -> runCatching { f.setValue(v) }
+                    is com.tom_roush.pdfbox.pdmodel.interactive.form.PDCheckBox -> runCatching { if (v.isNotEmpty()) f.check() else f.unCheck() }
+                    else -> {}
+                }
+            }
+            runCatching { form.refreshAppearances() }
+            doc.save(out)
+        }
+    }
+
     // ---------- Images ----------
 
     /** Charge une image en la réduisant (et en la remettant à l'endroit d'après la photo). */

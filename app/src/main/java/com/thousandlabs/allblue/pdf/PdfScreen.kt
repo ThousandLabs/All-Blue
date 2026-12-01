@@ -45,6 +45,10 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.DocumentScanner
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.outlined.FormatListNumbered
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Draw
 import androidx.compose.material.icons.outlined.FileCopy
 import androidx.compose.material.icons.outlined.Image
@@ -305,6 +309,8 @@ fun PdfScreen(doc: Doc) {
     var showSendPages by remember { mutableStateOf(false) }
     var showProtect by remember { mutableStateOf(false) }
     var showInfo by remember { mutableStateOf(false) }
+    var showWatermark by remember { mutableStateOf(false) }
+    var formFields by remember { mutableStateOf<List<PdfTools.FormField>?>(null) }
     var showGoTo by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize().background(ViewerBg)) {
@@ -442,6 +448,29 @@ fun PdfScreen(doc: Doc) {
                                 val out = Files.siblingName(doc.file, "copie")
                                 runCatching { doc.file.copyTo(out) }.onSuccess { Files.toast(context, "Copie : ${out.name}") }
                             })
+                        DropdownMenuItem(text = { Text("Remplir le formulaire") }, leadingIcon = { Icon(Icons.Outlined.EditNote, null) },
+                            onClick = {
+                                showMenu = false
+                                scope.launch {
+                                    val f = withContext(Dispatchers.IO) { PdfTools.formFields(doc.file) }
+                                    if (f.isEmpty()) Files.toast(context, "Ce PDF n'a pas de champs à remplir. Utilisez l'outil Texte de l'annotation pour écrire dessus.")
+                                    else formFields = f
+                                }
+                            })
+                        DropdownMenuItem(text = { Text("Numéroter les pages") }, leadingIcon = { Icon(Icons.Outlined.FormatListNumbered, null) },
+                            onClick = {
+                                showMenu = false
+                                scope.launch {
+                                    Nav.busy.value = "Numérotation des pages…"
+                                    val out = Files.siblingName(doc.file, "numéroté")
+                                    val ok = withContext(Dispatchers.IO) { runCatching { PdfTools.addPageNumbers(doc.file, out) }.isSuccess }
+                                    Nav.busy.value = null
+                                    if (ok) { Files.toast(context, "Copie numérotée : ${out.name}"); Prefs.addRecent(out.absolutePath); Nav.push(Screen.Viewer(Doc(out, out.name))) }
+                                    else Files.toast(context, "La numérotation a échoué (PDF protégé ?).")
+                                }
+                            })
+                        DropdownMenuItem(text = { Text("Ajouter un filigrane") }, leadingIcon = { Icon(Icons.Outlined.WaterDrop, null) },
+                            onClick = { showMenu = false; showWatermark = true })
                         DropdownMenuItem(text = { Text("Protéger par mot de passe") }, leadingIcon = { Icon(Icons.Outlined.Lock, null) },
                             onClick = { showMenu = false; showProtect = true })
                         DropdownMenuItem(text = { Text("Imprimer") }, leadingIcon = { Icon(Icons.Outlined.Print, null) },
@@ -660,6 +689,63 @@ fun PdfScreen(doc: Doc) {
                     if (ok) Files.share(context, listOf(out)) else Files.toast(context, "Impossible d'extraire ces pages.")
                 }
             }
+        )
+    }
+
+    if (showWatermark) {
+        InputDialog(
+            title = "Ajouter un filigrane",
+            message = "Le texte est écrit en diagonale, en gris transparent, sur chaque page d'une copie. L'original ne change pas.",
+            label = "Texte du filigrane (ex. COPIE, CONFIDENTIEL)",
+            confirm = "Ajouter",
+            onDismiss = { showWatermark = false },
+            onConfirm = { txt ->
+                showWatermark = false
+                scope.launch {
+                    Nav.busy.value = "Ajout du filigrane…"
+                    val out = Files.siblingName(doc.file, "filigrane")
+                    val ok = withContext(Dispatchers.IO) { runCatching { PdfTools.addWatermark(doc.file, txt.trim(), out) }.isSuccess }
+                    Nav.busy.value = null
+                    if (ok) { Files.toast(context, "Copie avec filigrane : ${out.name}"); Prefs.addRecent(out.absolutePath); Nav.push(Screen.Viewer(Doc(out, out.name))) }
+                    else Files.toast(context, "Le filigrane n'a pas pu être ajouté (PDF protégé ?).")
+                }
+            }
+        )
+    }
+
+    formFields?.let { champs ->
+        val valeurs = remember(champs) { androidx.compose.runtime.mutableStateMapOf<String, String>().apply { champs.forEach { put(it.name, it.value) } } }
+        AlertDialog(
+            onDismissRequest = { formFields = null },
+            title = { Text("Remplir le formulaire") },
+            text = {
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(champs.size) { i ->
+                        val c = champs[i]
+                        if (c.checkbox) Row(verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.Checkbox(checked = valeurs[c.name].orEmpty().isNotEmpty(), onCheckedChange = { valeurs[c.name] = if (it) "1" else "" })
+                            Text(c.label)
+                        } else androidx.compose.material3.OutlinedTextField(
+                            value = valeurs[c.name].orEmpty(), onValueChange = { valeurs[c.name] = it },
+                            label = { Text(c.label, maxLines = 1) }, modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    val v = valeurs.toMap(); formFields = null
+                    scope.launch {
+                        Nav.busy.value = "Enregistrement du formulaire…"
+                        val out = Files.siblingName(doc.file, "rempli")
+                        val ok = withContext(Dispatchers.IO) { runCatching { PdfTools.fillForm(doc.file, v, out) }.isSuccess }
+                        Nav.busy.value = null
+                        if (ok) { Files.toast(context, "Formulaire rempli : ${out.name}"); Prefs.addRecent(out.absolutePath); Nav.push(Screen.Viewer(Doc(out, out.name))) }
+                        else Files.toast(context, "Le formulaire n'a pas pu être enregistré.")
+                    }
+                }) { Text("Enregistrer") }
+            },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { formFields = null }) { Text("Annuler") } }
         )
     }
 
