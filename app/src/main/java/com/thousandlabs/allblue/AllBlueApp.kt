@@ -10,6 +10,7 @@ class AllBlueApp : Application() {
         super.onCreate()
         Prefs.init(this)
         PDFBoxResourceLoader.init(this)
+        runCatching { com.thousandlabs.allblue.data.IconSwitcher.schedule(this) }
         // Nettoie les copies temporaires de plus de 3 jours (fichiers reçus d'autres applis)
         runCatching {
             val limit = System.currentTimeMillis() - 3L * 24 * 3600 * 1000

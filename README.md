@@ -71,6 +71,7 @@ Les mises à jour suivantes s'installent depuis l'appli (Réglages > Mises à jo
 
 ## Nouveautés
 
+- **Version 7** : icône changeante fiable : elle change toute seule à l'heure de chaque tranche (réveil Android, même après un redémarrage ou un changement d'heure, et à l'extinction de l'écran) ; bouton « Autoriser en arrière-plan » dans Réglages > Apparence, indispensable sur les téléphones Tecno.
 - **Version 6** : scanner de documents (Outils > Scanner un document) : la feuille est détectée et recadrée toute seule, plusieurs pages, PDF rangé dans Documents/All Blue. Formulaires PDF remplissables, numéros de page et filigrane (menu d'un PDF).
 - **Version 5** : PowerPoint affichés fidèlement : couleurs du thème, fonds de diapo, formes rondes et arrondies, transparence, textes des modèles bien placés, puces, tableaux en couleur ; plus aucun texte qui se superpose.
 - **Version 4** : liste des récents sans doublons ; un document rouvert, même depuis WhatsApp ou un autre dossier, remonte en haut au lieu d'être ajouté une nouvelle fois, et les doublons déjà présents sont retirés.

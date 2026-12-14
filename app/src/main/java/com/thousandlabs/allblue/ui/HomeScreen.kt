@@ -674,9 +674,11 @@ private fun AppearanceSettings(version: Int) {
         Text("Icône de l'appli", color = TextMain)
         Text(
             "Changeante : la bouteille le matin, la barre l'après-midi, le voilier le soir et le poisson la nuit. " +
-                "L'icône change quand vous quittez l'appli.",
+                "L'icône change toute seule à l'heure de chaque tranche (6 h, 12 h, 18 h, 21 h), même sans ouvrir l'appli et après un redémarrage, " +
+                "et jamais pendant que vous l'utilisez.",
             color = TextDim, style = MaterialTheme.typography.bodySmall
         )
+        IconReliability()
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconChoice(selected = iconMode < 0, label = "Changeante", onClick = { com.thousandlabs.allblue.data.IconSwitcher.setMode(-1) }) {
                 Box(Modifier.size(56.dp).background(Surface2, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
@@ -693,6 +695,35 @@ private fun AppearanceSettings(version: Int) {
             }
         }
     }
+}
+
+/**
+ * Sur les téléphones Tecno, Infinix et itel, le gestionnaire de batterie (Phone Master) bloque
+ * les réveils des applis : sans autorisation, l'icône ne change qu'en ouvrant l'appli.
+ */
+@Composable
+private fun IconReliability() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val pm = ctx.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
+    var free by remember { androidx.compose.runtime.mutableStateOf(runCatching { pm.isIgnoringBatteryOptimizations(ctx.packageName) }.getOrDefault(true)) }
+    Text(
+        if (free) "All Blue peut se réveiller en arrière-plan : l'icône changera à l'heure."
+        else "Le téléphone limite All Blue en arrière-plan : l'icône risque de ne changer qu'à l'ouverture. Autorisez-la ci-dessous.",
+        color = TextDim, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp)
+    )
+    if (!free) androidx.compose.material3.OutlinedButton(onClick = {
+        runCatching {
+            ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:" + ctx.packageName)))
+        }.onFailure { runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } }
+        free = true
+    }, modifier = Modifier.padding(top = 6.dp)) { Text("Autoriser en arrière-plan") }
+    androidx.compose.material3.OutlinedButton(onClick = {
+        runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + ctx.packageName))) }
+    }, modifier = Modifier.padding(top = 4.dp)) { Text("Ouvrir les réglages d'All Blue") }
+    Text(
+        "Sur un téléphone Tecno : activez aussi le démarrage automatique d'All Blue (Phone Master › Gestion du démarrage automatique) et réglez la batterie sur « Pas de restriction ». Évitez de « nettoyer » All Blue avec Phone Master : cela annule ses réveils jusqu'à la prochaine ouverture.",
+        color = TextDim, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp)
+    )
 }
 
 private val ICON_RES = listOf(
@@ -737,7 +768,7 @@ private val GUIDE = listOf(
     "Lire un document scanné" to "Menu > Reconnaître le texte (OCR). Le texte des pages photographiées devient lisible : recherche, mode texte, écoute et conversion en Word fonctionnent ensuite. Choisissez « créer un PDF cherchable » pour une copie où le texte se sélectionne partout.",
     "Récupérer le texte d'une photo" to "Ouvrez l'image puis touchez l'icône de scan en haut : le texte s'affiche, prêt à être copié ou envoyé.",
     "Transformer un PDF en Word" to "Menu > Convertir en Word. Un fichier .docx modifiable est créé à côté du PDF (le texte et les paragraphes sont repris, pas la mise en page exacte).",
-    "Changer les couleurs ou l'icône" to "Réglages > Apparence : thème clair, sombre ou comme le téléphone, couleur principale, et icône changeante selon l'heure ou fixe. L'icône change quand vous quittez l'appli ; si son raccourci disparaît de l'écran d'accueil, remettez-le depuis le tiroir d'applis ou choisissez une icône fixe.",
+    "Changer les couleurs ou l'icône" to "Réglages > Apparence : thème clair, sombre ou comme le téléphone, couleur principale, et icône changeante selon l'heure ou fixe. L'icône change toute seule à l'heure de chaque tranche, même sans ouvrir l'appli et après un redémarrage, jamais pendant l'utilisation ; sur un téléphone Tecno, touchez « Autoriser en arrière-plan » dans cette section et activez le démarrage automatique d'All Blue dans Phone Master. Si son raccourci disparaît de l'écran d'accueil, remettez-le depuis le tiroir d'applis ou choisissez une icône fixe.",
     "Retrouver un document ouvert souvent" to "Onglet Récents : chaque document n'y apparaît qu'une fois. Quand vous rouvrez un fichier déjà présent, même depuis WhatsApp ou un autre dossier, il remonte simplement en haut de la liste. Pour l'avoir toujours sous la main, ajoutez-le aux favoris (étoile).",
     "Faire d'All Blue le lecteur par défaut" to "Ouvrez un PDF depuis WhatsApp ou vos fichiers, choisissez All Blue, puis « Toujours ». Répétez une fois pour Word, Excel et PowerPoint."
 )
