@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta id="vue" name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,interactive-widget=resizes-content">
+<title>All Blue</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="cadre"></div>
+<div id="nuancier" hidden></div>
+<div id="barre" hidden></div>
+<script type="module">
+  const m = new URLSearchParams(location.search).get('m');
+  const signaler = e => window.AllBlue?.erreur(String(e?.message || e));
+  addEventListener('error', e => console.log('erreur', e.message));
+  ({ word: () => import('./word.js'), excel: () => import('./excel.js'),
+     powerpoint: () => import('./powerpoint.js'), diapos: () => import('./diapos.js') })[m]().catch(signaler);
+</script>
+</body>
+</html>

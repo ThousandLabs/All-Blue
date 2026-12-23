@@ -19,7 +19,7 @@ android {
         versionName = "1.$buildNumber"
         vectorDrawables { useSupportLibrary = true }
         // téléphones Android actuels uniquement : appli plus légère
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        ndk { abiFilters += (project.findProperty("abi") as String?)?.split(",") ?: listOf("arm64-v8a", "armeabi-v7a") }
     }
 
     signingConfigs {

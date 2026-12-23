@@ -135,20 +135,20 @@ fun typeIcon(t: DocType): ImageVector = when (t) {
 }
 
 fun typeColor(t: DocType): Color = when (t) {
-    DocType.PDF -> Color(0xFFFF6B6B)
-    DocType.WORD -> Color(0xFF5B9BFF)
-    DocType.EXCEL -> Color(0xFF3DD68C)
-    DocType.POWERPOINT -> Color(0xFFFF9F43)
-    DocType.EPUB -> Color(0xFFB98CFF)
-    DocType.TEXT -> Color(0xFFB8C2D6)
-    DocType.IMAGE -> Color(0xFF4FD1C5)
+    DocType.PDF -> Color(0xFFE5484D)
+    DocType.WORD -> Color(0xFF2F6FE0)
+    DocType.EXCEL -> Color(0xFF1E9E57)
+    DocType.POWERPOINT -> Color(0xFFE8702A)
+    DocType.EPUB -> Color(0xFF8B5CF6)
+    DocType.TEXT -> Color(0xFF6B7A90)
+    DocType.IMAGE -> Color(0xFF0E9F9A)
     DocType.OTHER -> Color(0xFF9AA6BD)
 }
 
 @Composable
 fun TypeBadge(t: DocType, modifier: Modifier = Modifier) {
     Box(
-        modifier.size(42.dp).background(typeColor(t).copy(alpha = 0.14f), RoundedCornerShape(12.dp)),
+        modifier.size(44.dp).background(typeColor(t).copy(alpha = 0.15f), RoundedCornerShape(13.dp)),
         contentAlignment = Alignment.Center
     ) { Icon(typeIcon(t), null, tint = typeColor(t), modifier = Modifier.size(22.dp)) }
 }
@@ -185,6 +185,6 @@ fun EmptyState(title: String, subtitle: String, icon: ImageVector) {
 @Composable
 fun SectionTitle(text: String) {
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 6.dp)) {
-        Text(text.uppercase(), style = MaterialTheme.typography.labelMedium, color = TextDim)
+        Text(text, style = MaterialTheme.typography.titleSmall, color = TextMain, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
     }
 }

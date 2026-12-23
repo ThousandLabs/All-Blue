@@ -39,6 +39,48 @@ data class BoxMark(val a: P, val b: P, val color: Int) : Mark
 /** Entrée du sommaire. */
 data class OutlineEntry(val title: String, val page: Int, val depth: Int)
 
+/** Forme : rectangle, ellipse, trait ou flèche, de [a] à [b]. */
+data class ShapeMark(val kind: Shape, val a: P, val b: P, val color: Int, val width: Float) : Mark
+enum class Shape(val label: String) { RECT("Rectangle"), OVAL("Ellipse"), LINE("Trait"), ARROW("Flèche") }
+/** Correction d'une ligne existante : l'ancien texte est recouvert avec la couleur du fond, le nouveau est écrit à sa place. */
+data class FixMark(val line: TextLine, val text: String, val color: Int, val background: Int) : Mark
+
+/** Une ligne de texte d'une page, positions entre 0 et 1. [xs] : bord gauche de chaque caractère, puis bord droit du dernier. */
+data class TextLine(val text: String, val l: Float, val t: Float, val r: Float, val b: Float, val size: Float, val bold: Boolean, val serif: Boolean, val xs: FloatArray) {
+    val baseline: Float get() = b
+}
+
+fun Mark.moved(dx: Float, dy: Float): Mark {
+    fun P.m() = P(x + dx, y + dy)
+    return when (this) {
+        is StrokeMark -> copy(points = points.map { it.m() })
+        is TextMark -> copy(pos = pos.m())
+        is ImageMark -> copy(pos = pos.m())
+        is BoxMark -> copy(a = a.m(), b = b.m())
+        is ShapeMark -> copy(a = a.m(), b = b.m())
+        is FixMark -> this
+    }
+}
+
+/** Agrandit ou réduit une annotation autour de son coin haut gauche. */
+fun Mark.scaled(f: Float): Mark = when (this) {
+    is TextMark -> copy(size = (size * f).coerceIn(0.006f, 0.3f))
+    is ImageMark -> copy(w = (w * f).coerceIn(0.03f, 1f))
+    is BoxMark -> copy(b = P(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f))
+    is ShapeMark -> copy(b = P(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f))
+    else -> this
+}
+
+/** Cadre d'une annotation (gauche, haut, droite, bas) ; [ratio] = largeur / hauteur de la page. */
+fun Mark.bounds(ratio: Float): FloatArray = when (this) {
+    is StrokeMark -> floatArrayOf(points.minOf { it.x }, points.minOf { it.y }, points.maxOf { it.x }, points.maxOf { it.y })
+    is TextMark -> { val n = text.split('\n'); floatArrayOf(pos.x, pos.y, pos.x + n.maxOf { it.length } * size * 0.52f, pos.y + n.size * size * 1.25f * ratio) }
+    is ImageMark -> floatArrayOf(pos.x, pos.y, pos.x + w, pos.y + w * this.ratio * ratio)
+    is BoxMark -> floatArrayOf(minOf(a.x, b.x), minOf(a.y, b.y), maxOf(a.x, b.x), maxOf(a.y, b.y))
+    is ShapeMark -> floatArrayOf(minOf(a.x, b.x), minOf(a.y, b.y), maxOf(a.x, b.x), maxOf(a.y, b.y))
+    is FixMark -> floatArrayOf(line.l, line.t, line.r, line.b)
+}
+
 /** Modifications et lecture du contenu des PDF (moteur PDFBox, licence Apache). */
 object PdfTools {
 
@@ -62,6 +104,35 @@ object PdfTools {
             runCatching { stripper.getText(doc) }.getOrDefault("")
         }
     }
+
+    /** Lignes de texte d'une page avec leur place exacte (recherche surlignée, correction de texte). */
+    fun lines(file: File, index: Int): List<TextLine> = runCatching {
+        load(file).use { doc ->
+            val out = ArrayList<TextLine>()
+            val stripper = object : PDFTextStripper() {
+                override fun writeString(text: String?, positions: MutableList<com.tom_roush.pdfbox.text.TextPosition>?) {
+                    val p = positions?.filter { !it.unicode.isNullOrEmpty() } ?: return
+                    if (p.isEmpty() || p.all { it.unicode.isBlank() }) return
+                    val w = p[0].pageWidth; val h = p[0].pageHeight
+                    if (w <= 0f || h <= 0f) return
+                    val sb = StringBuilder(); val xs = ArrayList<Float>()
+                    p.forEach { q -> q.unicode.forEachIndexed { k, c -> sb.append(c); xs.add((q.xDirAdj + q.widthDirAdj * k / q.unicode.length) / w) } }
+                    val last = p.last(); val right = (last.xDirAdj + last.widthDirAdj) / w
+                    xs.add(right)
+                    val size = p.maxOf { it.fontSizeInPt }.takeIf { it > 1f } ?: p.maxOf { it.heightDir } * 1.4f
+                    val base = p.maxOf { it.yDirAdj }
+                    val font = runCatching { p[0].font?.name.orEmpty().lowercase() }.getOrDefault("")
+                    out.add(TextLine(sb.toString(), p[0].xDirAdj / w, (base - size * 0.92f) / h, right, (base + size * 0.26f) / h, size / w,
+                        "bold" in font || "black" in font || "heavy" in font,
+                        listOf("times", "serif", "roman", "georgia", "garamond", "cambria", "caladea", "tinos").any { it in font } && "sans" !in font, xs.toFloatArray()))
+                }
+            }
+            stripper.sortByPosition = true
+            stripper.startPage = index + 1; stripper.endPage = index + 1
+            stripper.getText(doc)
+            out
+        }
+    }.getOrDefault(emptyList())
 
     fun outline(file: File): List<OutlineEntry> = runCatching {
         load(file).use { doc ->
@@ -371,6 +442,38 @@ object PdfTools {
                             if (rot == 0) cs.drawImage(img, x, yTop - h, w, h)
                             else cs.drawImage(img, x, yTop - h, w, h) // pages tournées : posée sans rotation
                         }
+                        is ShapeMark -> {
+                            cs.saveGraphicsState()
+                            cs.setStrokingColor(Color.red(m.color) / 255f, Color.green(m.color) / 255f, Color.blue(m.color) / 255f)
+                            cs.setLineWidth(m.width * dispW); cs.setLineCapStyle(1); cs.setLineJoinStyle(1)
+                            shapePoints(m, dispW / displayHeight(box, rot)).forEach { trace ->
+                                trace.forEachIndexed { k, p -> val (x, y) = map(p); if (k == 0) cs.moveTo(x, y) else cs.lineTo(x, y) }
+                                cs.stroke()
+                            }
+                            cs.restoreGraphicsState()
+                        }
+                        is FixMark -> {
+                            val l = m.line
+                            val (x1, y1) = map(P(l.l - 0.002f, l.t)); val (x2, y2) = map(P(l.r + 0.002f, l.b))
+                            cs.setNonStrokingColor(Color.red(m.background) / 255f, Color.green(m.background) / 255f, Color.blue(m.background) / 255f)
+                            cs.addRect(minOf(x1, x2), minOf(y1, y2), kotlin.math.abs(x2 - x1), kotlin.math.abs(y2 - y1)); cs.fill()
+                            val font = when { l.serif && l.bold -> PDType1Font.TIMES_BOLD; l.serif -> PDType1Font.TIMES_ROMAN; l.bold -> PDType1Font.HELVETICA_BOLD; else -> PDType1Font.HELVETICA }
+                            val txt = encodable(font, m.text)
+                            if (txt.isNotBlank()) {
+                                // même longueur de texte = même largeur que l'original, sans jamais sortir de la page
+                                var size = l.size * dispW
+                                val large = runCatching { font.getStringWidth(txt) / 1000f * size }.getOrDefault(0f)
+                                val place = (0.985f - l.l) * dispW
+                                if (large > place && place > 0f) size *= place / large
+                                val hauteur = l.b - l.t
+                                val (x, y) = map(P(l.l, l.b - hauteur * 0.22f))
+                                cs.setNonStrokingColor(Color.red(m.color) / 255f, Color.green(m.color) / 255f, Color.blue(m.color) / 255f)
+                                cs.beginText(); cs.setFont(font, size)
+                                if (rot == 0) cs.newLineAtOffset(x, y)
+                                else cs.setTextMatrix(com.tom_roush.pdfbox.util.Matrix.getRotateInstance(Math.toRadians(rot.toDouble()), x, y))
+                                cs.showText(txt); cs.endText()
+                            }
+                        }
                         is BoxMark -> {
                             val (x1, y1) = map(m.a)
                             val (x2, y2) = map(m.b)
@@ -382,6 +485,67 @@ object PdfTools {
                 }
             }
             doc.save(out)
+        }
+        val masquees = marks.filter { (_, l) -> l.any { it is BoxMark } }.keys
+        if (masquees.isNotEmpty()) aplatir(out, masquees)
+    }
+
+    /**
+     * Remplace des pages par leur image : le texte et les images d'origine disparaissent du fichier.
+     * Indispensable après un masquage, sinon l'information resterait lisible sous le rectangle.
+     */
+    private fun aplatir(file: File, pages: Set<Int>) {
+        val images = HashMap<Int, File>()
+        android.os.ParcelFileDescriptor.open(file, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+            android.graphics.pdf.PdfRenderer(fd).use { r ->
+                for (i in pages) if (i in 0 until r.pageCount) r.openPage(i).use { p ->
+                    val w = 1900; val h = (w.toLong() * p.height / p.width.coerceAtLeast(1)).toInt().coerceIn(100, 4200)
+                    val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                    b.eraseColor(Color.WHITE)
+                    p.render(b, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+                    val f = File.createTempFile("masque", ".jpg", file.parentFile)
+                    f.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+                    b.recycle(); images[i] = f
+                }
+            }
+        }
+        val propre = File(file.parentFile, file.name + ".propre")
+        load(file).use { doc ->
+            val neuf = PDDocument()
+            neuf.use {
+                for (i in 0 until doc.numberOfPages) {
+                    val img = images[i]
+                    if (img == null) neuf.importPage(doc.getPage(i))
+                    else {
+                        val o = doc.getPage(i); val b = o.cropBox ?: o.mediaBox
+                        val tourne = ((o.rotation % 180) + 180) % 180 == 90
+                        val w = if (tourne) b.height else b.width; val h = if (tourne) b.width else b.height
+                        val page = com.tom_roush.pdfbox.pdmodel.PDPage(PDRectangle(w, h)); neuf.addPage(page)
+                        val x = com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory.createFromStream(neuf, img.inputStream())
+                        PDPageContentStream(neuf, page).use { cs -> cs.drawImage(x, 0f, 0f, w, h) }
+                    }
+                }
+                // nouveau fichier : aucune trace des anciennes pages (une simple mise à jour les garderait)
+                neuf.save(propre)
+            }
+        }
+        images.values.forEach { it.delete() }
+        propre.copyTo(file, overwrite = true); propre.delete()
+    }
+
+    /** Points d'une forme, entre 0 et 1 ; [ratio] = largeur / hauteur de la page. */
+    fun shapePoints(m: ShapeMark, ratio: Float): List<List<P>> = when (m.kind) {
+        Shape.RECT -> listOf(listOf(m.a, P(m.b.x, m.a.y), m.b, P(m.a.x, m.b.y), m.a))
+        Shape.OVAL -> {
+            val cx = (m.a.x + m.b.x) / 2; val cy = (m.a.y + m.b.y) / 2; val rx = (m.b.x - m.a.x) / 2; val ry = (m.b.y - m.a.y) / 2
+            listOf(List(73) { k -> val t = k / 72.0 * 2 * Math.PI; P(cx + rx * Math.cos(t).toFloat(), cy + ry * Math.sin(t).toFloat()) })
+        }
+        Shape.LINE -> listOf(listOf(m.a, m.b))
+        Shape.ARROW -> {
+            val dx = (m.b.x - m.a.x).toDouble(); val dy = (m.b.y - m.a.y).toDouble() / ratio
+            val ang = Math.atan2(dy, dx); val t = (0.018 + m.width * 2.2).coerceAtMost(0.08)
+            fun aile(s: Int) = P(m.b.x - (t * Math.cos(ang + s * 0.5)).toFloat(), m.b.y - (t * Math.sin(ang + s * 0.5) * ratio).toFloat())
+            listOf(listOf(m.a, m.b), listOf(aile(1), m.b, aile(-1)))
         }
     }
 

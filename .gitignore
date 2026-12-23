@@ -5,3 +5,6 @@ local.properties
 *.jks
 .idea/
 *.iml
+
+# Atelier bureautique : assemblé à chaque compilation (voir atelier/)
+app/src/main/assets/atelier/

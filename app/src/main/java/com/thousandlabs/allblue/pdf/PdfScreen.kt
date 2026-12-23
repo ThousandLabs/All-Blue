@@ -1,5 +1,7 @@
 package com.thousandlabs.allblue.pdf
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.verticalScroll
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -303,6 +305,8 @@ fun PdfScreen(doc: Doc) {
 
     // ---------- Fenêtres ----------
     var showMenu by remember { mutableStateOf(false) }
+    var surligne by remember { mutableStateOf("") }
+    BackHandler(enabled = surligne.isNotEmpty()) { surligne = "" }
     var showSearch by remember { mutableStateOf(false) }
     var showOutline by remember { mutableStateOf(false) }
     var showCompress by remember { mutableStateOf(false) }
@@ -374,7 +378,7 @@ fun PdfScreen(doc: Doc) {
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     itemsIndexed(eng.pageSizes, key = { i, _ -> i }) { i, size ->
-                        PageView(eng, i, size, renderW, theme)
+                        PageView(eng, i, size, renderW, theme, doc.file, surligne)
                     }
                 }
             }
@@ -398,15 +402,14 @@ fun PdfScreen(doc: Doc) {
                 }
                 Box {
                     IconButton(onClick = { showMenu = true }) { Icon(Icons.Outlined.MoreVert, "Plus", tint = TextMain) }
-                    DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                    if (showMenu) FeuilleOutils(onDismiss = { showMenu = false }) {
                         Text("Couleur de lecture", color = TextDim, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 16.dp, top = 6.dp))
-                        ReadingTheme.entries.forEach { t ->
-                            DropdownMenuItem(
-                                text = { Text(t.label, fontWeight = if (t == theme) FontWeight.Bold else FontWeight.Normal) },
-                                leadingIcon = { Icon(if (t == theme) Icons.Outlined.Check else Icons.Outlined.Palette, null) },
-                                onClick = { setReadingTheme(t); showMenu = false })
+                        Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ReadingTheme.entries.forEach { t ->
+                                androidx.compose.material3.FilterChip(selected = t == theme, onClick = { setReadingTheme(t) }, label = { Text(t.label) })
+                            }
                         }
-                        HorizontalDivider()
+                        com.thousandlabs.allblue.ui.SectionTitle("Envoyer et convertir")
                         DropdownMenuItem(text = { Text("Compresser") }, leadingIcon = { Icon(Icons.Outlined.Compress, null) },
                             onClick = { showMenu = false; showCompress = true })
                         DropdownMenuItem(text = { Text("Envoyer certaines pages") }, leadingIcon = { Icon(Icons.Outlined.Share, null) },
@@ -442,6 +445,7 @@ fun PdfScreen(doc: Doc) {
                             })
                         DropdownMenuItem(text = { Text("Reconnaître le texte (OCR)") }, leadingIcon = { Icon(Icons.Outlined.DocumentScanner, null) },
                             onClick = { showMenu = false; askOcr = true })
+                        com.thousandlabs.allblue.ui.SectionTitle("Compléter le document")
                         DropdownMenuItem(text = { Text("Enregistrer une copie") }, leadingIcon = { Icon(Icons.Outlined.FileCopy, null) },
                             onClick = {
                                 showMenu = false
@@ -473,6 +477,7 @@ fun PdfScreen(doc: Doc) {
                             onClick = { showMenu = false; showWatermark = true })
                         DropdownMenuItem(text = { Text("Protéger par mot de passe") }, leadingIcon = { Icon(Icons.Outlined.Lock, null) },
                             onClick = { showMenu = false; showProtect = true })
+                        com.thousandlabs.allblue.ui.SectionTitle("Fichier")
                         DropdownMenuItem(text = { Text("Imprimer") }, leadingIcon = { Icon(Icons.Outlined.Print, null) },
                             onClick = { showMenu = false; PrintHelper.printPdf(context, doc.file, doc.name) })
                         DropdownMenuItem(text = { Text("Ouvrir avec une autre appli") }, leadingIcon = { Icon(Icons.Outlined.OpenInNew, null) },
@@ -527,7 +532,7 @@ fun PdfScreen(doc: Doc) {
                             }
                         }
                     }
-                    if (Feature.ANNOTATE.enabled) ToolButton(Icons.Outlined.Draw, "Annoter") {
+                    if (Feature.ANNOTATE.enabled) ToolButton(Icons.Outlined.Draw, "Modifier") {
                         tts.stop(); Nav.push(Screen.Annotate(doc, currentPage))
                     }
                     if (Feature.PAGE_TOOLS.enabled) ToolButton(Icons.Outlined.ViewModule, "Pages") {
@@ -598,7 +603,7 @@ fun PdfScreen(doc: Doc) {
             loadTexts = { ensureTexts() },
             onOcr = { showSearch = false; askOcr = true },
             onDismiss = { showSearch = false },
-            onPick = { p -> showSearch = false; scope.launch { listState.scrollToItem(p) } }
+            onPick = { p, q -> showSearch = false; textMode = false; surligne = q; scope.launch { listState.scrollToItem(p) } }
         )
     }
 
@@ -786,6 +791,18 @@ fun PdfScreen(doc: Doc) {
     }
 }
 
+/** Feuille d'outils qui monte du bas de l'écran (remplace l'ancien menu, trop long pour un téléphone). */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun FeuilleOutils(onDismiss: () -> Unit, contenu: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss, containerColor = Surface1,
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 12.dp), content = contenu)
+    }
+}
+
 @Composable
 private fun ToolButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
     Column(
@@ -798,7 +815,7 @@ private fun ToolButton(icon: androidx.compose.ui.graphics.vector.ImageVector, la
 }
 
 @Composable
-private fun PageView(eng: PdfEngine, index: Int, size: Pair<Int, Int>, renderW: Int, theme: ReadingTheme) {
+private fun PageView(eng: PdfEngine, index: Int, size: Pair<Int, Int>, renderW: Int, theme: ReadingTheme, file: File, surligne: String) {
     var bmp by remember(index) { mutableStateOf(eng.cached(index, renderW)) }
     LaunchedEffect(index, renderW) {
         if (bmp == null || bmp!!.width != renderW) {
@@ -817,6 +834,25 @@ private fun PageView(eng: PdfEngine, index: Int, size: Pair<Int, Int>, renderW: 
                 colorFilter = readingFilter(theme))
         } else {
             Text("${index + 1}", color = Color(0xFF9AA0AA))
+        }
+        if (surligne.length >= 2) {
+            // mots trouvés, surlignés à leur place exacte
+            var zones by remember(index, surligne) { mutableStateOf<List<FloatArray>>(emptyList()) }
+            LaunchedEffect(index, surligne) {
+                zones = withContext(Dispatchers.IO) {
+                    val q = fold(surligne)
+                    PdfTools.lines(file, index).flatMap { l ->
+                        val t = fold(l.text); if (t.length != l.text.length) return@flatMap emptyList()
+                        generateSequence(t.indexOf(q)) { t.indexOf(q, it + q.length) }.takeWhile { it >= 0 }.map { k ->
+                            floatArrayOf(l.xs[k], l.t, l.xs.getOrElse(k + q.length) { l.r }.let { r -> if (r > l.xs[k]) r else l.r }, l.b)
+                        }.toList()
+                    }
+                }
+            }
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                zones.forEach { z -> drawRect(Color(0x66FFB300), androidx.compose.ui.geometry.Offset(z[0] * this.size.width, z[1] * this.size.height),
+                    androidx.compose.ui.geometry.Size((z[2] - z[0]) * this.size.width, (z[3] - z[1]) * this.size.height)) }
+            }
         }
     }
 }
@@ -886,7 +922,7 @@ internal fun reflow(t: String): String {
 }
 
 @Composable
-private fun SearchDialog(loadTexts: suspend () -> List<String>, onOcr: () -> Unit, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+private fun SearchDialog(loadTexts: suspend () -> List<String>, onOcr: () -> Unit, onDismiss: () -> Unit, onPick: (Int, String) -> Unit) {
     var query by remember { mutableStateOf("") }
     var texts by remember { mutableStateOf<List<String>?>(null) }
     LaunchedEffect(Unit) { texts = loadTexts() }
@@ -928,7 +964,7 @@ private fun SearchDialog(loadTexts: suspend () -> List<String>, onOcr: () -> Uni
                         Text("${hits.size}${if (hits.size > 300) "+" else ""} résultat(s)", color = TextDim, style = MaterialTheme.typography.bodySmall)
                         LazyColumn(Modifier.height(380.dp)) {
                             itemsIndexed(hits) { _, h ->
-                                Column(Modifier.fillMaxWidth().clickable { onPick(h.page) }.padding(vertical = 8.dp)) {
+                                Column(Modifier.fillMaxWidth().clickable { onPick(h.page, query.trim()) }.padding(vertical = 8.dp)) {
                                     Text("Page ${h.page + 1}", color = Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                     Text(h.snippet, maxLines = 3, overflow = TextOverflow.Ellipsis)
                                 }

@@ -88,7 +88,7 @@ import java.io.File
 /** Lecteur Word, Excel, PowerPoint et EPUB (affichage dans une page web locale, sans connexion). */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun OfficeScreen(doc: Doc) {
+fun OfficeScreen(doc: Doc, onAtelier: (() -> Unit)? = null) {
     val context = LocalContext.current
     val prefsVersion by Prefs.version.collectAsState()
     val theme = remember(prefsVersion) { readingTheme() }
@@ -108,6 +108,7 @@ fun OfficeScreen(doc: Doc) {
     // PowerPoint : mise en page fixe (texte à 100 %) et mode présentation plein écran
     val slides = doc.type == DocType.POWERPOINT
     var presenting by remember { mutableStateOf(false) }
+    BackHandler(enabled = onAtelier != null) { onAtelier?.invoke() }
     BackHandler(enabled = presenting) { presenting = false }
     LaunchedEffect(presenting, webView) {
         webView?.evaluateJavascript("if(window.setPresent)setPresent($presenting)", null)
@@ -170,7 +171,7 @@ fun OfficeScreen(doc: Doc) {
             Modifier.fillMaxWidth().background(BarBg).statusBarsPadding().height(56.dp).padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = { Nav.pop() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Retour", tint = TextMain) }
+            IconButton(onClick = { if (onAtelier != null) onAtelier() else Nav.pop() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Retour", tint = TextMain) }
             if (searching) {
                 TextField(
                     value = query,
@@ -196,7 +197,7 @@ fun OfficeScreen(doc: Doc) {
                         color = TextDim, style = MaterialTheme.typography.bodySmall
                     )
                 }
-                if (doc.type != DocType.EPUB && error == null) {
+                if (doc.type != DocType.EPUB && error == null && onAtelier == null) {
                     IconButton(onClick = { Nav.push(com.thousandlabs.allblue.Screen.EditOffice(doc)) }) {
                         Icon(Icons.Outlined.Edit, "Modifier", tint = TextMain)
                     }

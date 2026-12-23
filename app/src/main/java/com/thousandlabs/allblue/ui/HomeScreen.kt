@@ -4,6 +4,9 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Draw
+import androidx.compose.material.icons.outlined.ViewModule
 import androidx.compose.material.icons.outlined.DocumentScanner
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -109,8 +112,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 private enum class Tab(val label: String, val icon: ImageVector) {
-    RECENT("Récents", Icons.Outlined.History),
-    BROWSE("Parcourir", Icons.Outlined.FolderOpen),
+    RECENT("Accueil", Icons.Outlined.Home),
+    BROWSE("Fichiers", Icons.Outlined.FolderOpen),
     TOOLS("Outils", Icons.Outlined.Widgets),
     SETTINGS("Réglages", Icons.Outlined.Settings)
 }
@@ -143,16 +146,22 @@ fun HomeScreen() {
     }
 
     Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 8.dp, top = 10.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text("All Blue", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = TextMain)
-                Text("Tous vos documents, sans publicité", color = TextDim, style = MaterialTheme.typography.bodySmall)
+        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(if (tab == Tab.RECENT) "All Blue" else tab.label, style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold, color = TextMain, modifier = Modifier.weight(1f).padding(start = 4.dp))
+                if (tab == Tab.BROWSE || tab == Tab.TOOLS) IconButton(onClick = { searchOpen = true }) { Icon(Icons.Outlined.Search, "Rechercher", tint = TextMain) }
+                IconButton(onClick = { picker.launch(arrayOf("*/*")) }) { Icon(Icons.Outlined.FolderOpen, "Ouvrir un fichier", tint = TextMain) }
             }
-            IconButton(onClick = { searchOpen = true }) { Icon(Icons.Outlined.Search, "Rechercher", tint = TextMain) }
-            IconButton(onClick = { picker.launch(arrayOf("*/*")) }) { Icon(Icons.Outlined.Folder, "Ouvrir un fichier", tint = TextMain) }
+            if (tab == Tab.RECENT) Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp).height(50.dp).clip(RoundedCornerShape(25.dp)).background(Surface2)
+                    .clickable { searchOpen = true }.padding(horizontal = 18.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Outlined.Search, null, tint = TextDim)
+                Spacer(Modifier.width(12.dp))
+                Text("Rechercher dans vos documents", color = TextDim)
+            }
         }
 
         if (!access) {
@@ -176,97 +185,28 @@ fun HomeScreen() {
 
         Box(Modifier.weight(1f)) {
             when (tab) {
-                Tab.RECENT -> RecentTab()
+                Tab.RECENT -> AccueilTab(onParcourir = { tab = Tab.BROWSE })
                 Tab.BROWSE -> BrowseTab(access)
                 Tab.TOOLS -> ToolsTab()
                 Tab.SETTINGS -> SettingsTab()
             }
         }
 
-        NavigationBar(containerColor = Surface1) {
+        NavigationBar(containerColor = Surface1, tonalElevation = 0.dp) {
             Tab.entries.forEach { t ->
                 NavigationBarItem(
                     selected = tab == t,
                     onClick = { tab = t },
                     icon = { Icon(t.icon, t.label) },
                     label = { Text(t.label) },
-                    colors = NavigationBarItemDefaults.colors(indicatorColor = Accent.copy(alpha = 0.22f))
+                    colors = NavigationBarItemDefaults.colors(indicatorColor = Accent.copy(alpha = 0.18f), selectedIconColor = Accent, selectedTextColor = Accent,
+                        unselectedIconColor = TextDim, unselectedTextColor = TextDim)
                 )
             }
         }
     }
 
     if (searchOpen) SearchOverlay(onClose = { searchOpen = false })
-}
-
-// ---------------------------------------------------------------------------
-// Ligne de document
-// ---------------------------------------------------------------------------
-
-@Composable
-fun DocRow(file: File, subtitle: String? = null, onRemove: (() -> Unit)? = null) {
-    val favorites by Prefs.favorites.collectAsState()
-    val fav = file.absolutePath in favorites
-    var menu by remember { mutableStateOf(false) }
-    val context = LocalContext.current
-    Row(
-        Modifier.fillMaxWidth().clickable { if (file.exists()) Nav.openFile(file) else Files.toast(context, "Ce fichier n'existe plus.") }
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        TypeBadge(typeOf(file.name))
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(file.name, color = if (file.exists()) TextMain else TextDim, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyLarge)
-            Text(
-                subtitle ?: if (file.exists()) "${Files.sizeLabel(file.length())} · ${Files.dateLabel(file.lastModified())}" else "Fichier introuvable",
-                color = TextDim, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis
-            )
-        }
-        IconButton(onClick = { Prefs.toggleFavorite(file.absolutePath) }) {
-            Icon(if (fav) Icons.Outlined.Star else Icons.Outlined.StarBorder, "Favori", tint = if (fav) Color(0xFFFFC857) else TextDim)
-        }
-        Box {
-            IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, "Plus", tint = TextDim) }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(text = { Text("Envoyer") }, onClick = { menu = false; if (file.exists()) Files.share(context, listOf(file)) })
-                DropdownMenuItem(text = { Text("Ouvrir avec une autre appli") }, onClick = { menu = false; Files.openWithOther(context, file) })
-                if (onRemove != null) DropdownMenuItem(text = { Text("Retirer de la liste") }, onClick = { menu = false; onRemove() })
-            }
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Récents et favoris
-// ---------------------------------------------------------------------------
-
-@Composable
-private fun RecentTab() {
-    val recents by Prefs.recents.collectAsState()
-    val favorites by Prefs.favorites.collectAsState()
-    var showFav by remember { mutableStateOf(false) }
-    Column {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = !showFav, onClick = { showFav = false }, label = { Text("Récents") })
-            FilterChip(selected = showFav, onClick = { showFav = true }, label = { Text("Favoris (${favorites.size})") })
-        }
-        val list = if (showFav) favorites.toList().sortedBy { File(it).name.lowercase() } else recents
-        if (list.isEmpty()) {
-            EmptyState(
-                if (showFav) "Aucun favori" else "Aucun document récent",
-                if (showFav) "Touchez l'étoile d'un document pour le retrouver ici." else "Ouvrez un fichier depuis Parcourir, WhatsApp ou votre gestionnaire de fichiers.",
-                if (showFav) Icons.Outlined.StarBorder else Icons.Outlined.History
-            )
-        } else {
-            LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
-                items(list, key = { it }) { path ->
-                    DocRow(File(path), onRemove = if (showFav) ({ Prefs.toggleFavorite(path) }) else ({ Prefs.removeRecent(path) }))
-                }
-            }
-        }
-    }
 }
 
 // ---------------------------------------------------------------------------
@@ -328,14 +268,17 @@ private fun Place(icon: ImageVector, title: String, subtitle: String, onClick: (
 @Composable
 private fun FolderView(dir: File, onOpenDir: (File) -> Unit, onUp: () -> Unit) {
     var entries by remember(dir) { mutableStateOf<List<File>?>(null) }
-    LaunchedEffect(dir) { entries = withContext(Dispatchers.IO) { Files.listFolder(dir) } }
+    val prefs by Prefs.version.collectAsState()
+    val signal by Changements.version.collectAsState()
+    LaunchedEffect(dir, prefs, signal) { entries = withContext(Dispatchers.IO) { trier(Files.listFolder(dir)) } }
     Column {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onUp) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Dossier parent", tint = TextMain) }
             Text(
                 dir.absolutePath.removePrefix(Files.root.absolutePath).ifEmpty { "Stockage interne" }.trimStart('/'),
-                color = TextDim, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall
+                color = TextDim, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f)
             )
+            BoutonTri()
         }
         val e = entries
         when {
@@ -355,11 +298,14 @@ private fun FolderView(dir: File, onOpenDir: (File) -> Unit, onUp: () -> Unit) {
 private fun AllDocuments(onBack: () -> Unit) {
     var docs by remember { mutableStateOf<List<File>?>(null) }
     var filter by remember { mutableStateOf<DocType?>(null) }
-    LaunchedEffect(Unit) { docs = withContext(Dispatchers.IO) { Files.walkDocuments() } }
+    val signal by Changements.version.collectAsState()
+    val prefs by Prefs.version.collectAsState()
+    LaunchedEffect(signal, prefs) { docs = withContext(Dispatchers.IO) { trier(Files.walkDocuments()) } }
     Column {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Retour", tint = TextMain) }
-            Text("Tous mes documents" + (docs?.let { " (${it.size})" } ?: ""), color = TextMain)
+            Text("Tous mes documents" + (docs?.let { " (${it.size})" } ?: ""), color = TextMain, modifier = Modifier.weight(1f))
+            BoutonTri()
         }
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = filter == null, onClick = { filter = null }, label = { Text("Tout") })
@@ -501,8 +447,27 @@ private fun ToolsTab() {
             .addOnFailureListener { Files.toast(context, "Scanner indisponible : les services Google du téléphone sont nécessaires (connexion requise la première fois).") }
     }
     var showDuplicates by remember { mutableStateOf(false) }
-    LazyColumn {
-        item { SectionTitle("Créer") }
+    var action by remember { mutableStateOf<((Doc) -> Unit)?>(null) }
+    val pickPdf = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val suite = action; action = null
+        if (uri == null || suite == null) return@rememberLauncherForActivityResult
+        Nav.busy.value = "Ouverture…"
+        Thread {
+            val d = runCatching { Files.docFromUri(context, uri, "application/pdf") }.getOrNull()
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                Nav.busy.value = null
+                if (d != null) { Nav.open(d); suite(d) } else Files.toast(context, "Impossible d'ouvrir ce fichier.")
+            }
+        }.start()
+    }
+    fun surPdf(suite: (Doc) -> Unit) { action = suite; pickPdf.launch(arrayOf("application/pdf")) }
+    LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+        item { SectionTitle("Nouveau document") }
+        item { NouveauDocument() }
+        item { SectionTitle("Modifier un PDF") }
+        item { Place(Icons.Outlined.Draw, "Annoter, signer, corriger", "Écrire, surligner, corriger un texte, ajouter une image") { surPdf { Nav.push(Screen.Annotate(it, 0)) } } }
+        item { Place(Icons.Outlined.ViewModule, "Organiser les pages", "Déplacer, pivoter, supprimer ou extraire des pages") { surPdf { Nav.push(Screen.PageTools(it)) } } }
+        item { SectionTitle("Assembler") }
         item { Place(Icons.Outlined.DocumentScanner, "Scanner un document", "Bords détectés, recadrage et netteté automatiques, plusieurs pages") { lancerScanner() } }
         item { Place(Icons.Outlined.MergeType, "Fusionner des PDF", "Assembler plusieurs PDF en un seul") { pickPdfs.launch(arrayOf("application/pdf")) } }
         item {
@@ -513,13 +478,6 @@ private fun ToolsTab() {
         item { SectionTitle("Ranger") }
         item { Place(Icons.Outlined.ContentCopy, "Trouver les doublons", "Les fichiers reçus plusieurs fois") { showDuplicates = true } }
         item { Place(Icons.Outlined.History, "Copies de secours", "Les versions d'origine avant modification") { Nav.push(Screen.Backups) } }
-        item { SectionTitle("Astuce") }
-        item {
-            Text(
-                "Pour convertir un Word, un Excel ou un PowerPoint en PDF : ouvrez-le, puis menu > Exporter en PDF.",
-                color = TextDim, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
-            )
-        }
     }
     if (showDuplicates) DuplicatesOverlay(onClose = { showDuplicates = false })
 }
@@ -540,7 +498,7 @@ private fun DuplicatesOverlay(onClose: () -> Unit) {
             g.isEmpty() -> EmptyState("Aucun doublon", "Chaque document n'existe qu'une fois.", Icons.Outlined.ContentCopy)
             else -> {
                 val wasted = g.sumOf { grp -> grp.drop(1).sumOf { it.length() } }
-                Text("${g.size} groupes · ${Files.sizeLabel(wasted)} récupérables. Supprimez les copies inutiles depuis votre gestionnaire de fichiers.",
+                Text("${g.size} groupes · ${Files.sizeLabel(wasted)} récupérables. Touchez les trois points d'une copie pour la supprimer.",
                     color = TextDim, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp), style = MaterialTheme.typography.bodySmall)
                 LazyColumn {
                     items(g) { grp ->

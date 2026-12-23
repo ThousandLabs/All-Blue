@@ -43,7 +43,7 @@ import java.io.File
 /** Les écrans de l'appli. */
 sealed interface Screen {
     data object Home : Screen
-    data class Viewer(val doc: Doc, val key: Long = System.nanoTime()) : Screen
+    data class Viewer(val doc: Doc, val key: Long = System.nanoTime(), val edit: Boolean = false) : Screen
     data class PageTools(val doc: Doc) : Screen
     data class Annotate(val doc: Doc, val page: Int) : Screen
     data class EditOffice(val doc: Doc) : Screen
@@ -133,7 +133,8 @@ class MainActivity : ComponentActivity() {
             is Screen.Viewer -> androidx.compose.runtime.key(s.key) {
                 when (s.doc.type) {
                     DocType.PDF -> PdfScreen(s.doc)
-                    DocType.WORD, DocType.EXCEL, DocType.POWERPOINT, DocType.EPUB -> OfficeScreen(s.doc)
+                    DocType.WORD, DocType.EXCEL, DocType.POWERPOINT -> com.thousandlabs.allblue.docs.AtelierScreen(s.doc, s.edit)
+                    DocType.EPUB -> OfficeScreen(s.doc)
                     DocType.TEXT -> TextScreen(s.doc)
                     DocType.IMAGE -> ImageScreen(s.doc)
                     DocType.OTHER -> androidx.compose.runtime.LaunchedEffect(Unit) {
