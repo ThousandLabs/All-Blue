@@ -310,7 +310,7 @@ fun AtelierScreen(doc: Doc, commencerEdition: Boolean = false) {
             "charge" -> {
                 pret = true
                 Regex("\"pages\":(\\d+)").find(texte)?.groupValues?.get(1)?.toIntOrNull()?.let { pages = it }
-                if (!edition) web?.let { vue -> vue.postDelayed({ Vignettes.capturer(vue, doc.file) }, 1300) }
+                if (!edition) web?.let { vue -> vue.postDelayed({ Vignettes.capturer(vue, doc.file) }, 1300); vue.postDelayed({ if (!edition && !presente) Vignettes.capturer(vue, doc.file) }, 4500) }
             }
             "modifie" -> dirty = texte == "1"
             "page" -> {

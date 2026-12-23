@@ -33,23 +33,22 @@ ouvrir() { adb shell am start -W -n $P/.MainActivity -a android.intent.action.VI
 retour() { adb shell input keyevent 4; sleep 1.5; }
 
 adb shell am start -W -n $P/.MainActivity; sleep 5; cap accueil_vide
-ouvrir complet.pptx 12; cap pptx_lecture
-tap "Présenter"; sleep 3; cap pptx_presentation; retour
-tap "Modifier"; sleep 9; cap pptx_edition; retour; sleep 2
-tap "Plus"; cap pptx_menu; tap "Convertir en PDF"; sleep 12; cap pptx_pdf; retour; retour
 ouvrir rapport.docx 9; cap docx_lecture
 tap "Modifier"; sleep 3; adb shell input tap 500 1100; sleep 1; adb shell input text "Bonjour"; sleep 2; cap docx_edition
 tap "Enregistrer"; cap docx_enregistrer; tap "Enregistrer dans ce fichier"; sleep 4; cap docx_enregistre; tap "Terminer"; sleep 3; cap docx_apres; retour
 ouvrir budget.xlsx 8; cap xlsx_lecture
 tap "Modifier"; sleep 2; adb shell input tap 800 700; sleep 1; tap "Saisir dans la cellule"; adb shell input keyevent --longpress 67; for k in 1 2 3 4 5 6 7 8; do adb shell input keyevent 67; done; adb shell input text "12,5"; sleep 1; cap xlsx_edition; adb shell input keyevent 66; sleep 1
 tap "Tous les outils"; sleep 2; cap xlsx_ruban; retour; tap "Quitter"; sleep 2; retour
+ouvrir complet.pptx 10; tap "Présenter"; sleep 3; cap pptx_presentation; retour; sleep 2; cap pptx_retour
+tap "Modifier"; sleep 12; cap pptx_edition; adb shell input tap 300 1210; sleep 1; cap pptx_selection; tap "Insérer"; sleep 2; cap pptx_inserer; tap "Zone de texte"; sleep 2; cap pptx_zone; tap "Enregistrer"; tap "Enregistrer dans ce fichier"; sleep 5; cap pptx_enregistre; tap "Terminer"; sleep 6; cap pptx_relu
+tap "Plus"; cap pptx_menu; tap "Convertir en PDF"; sleep 14; cap pptx_pdf; retour; retour
 ouvrir complet.ppt 10; cap ppt_ancien; retour
 ouvrir rapport.doc 8; cap doc_ancien; retour
 ouvrir lettre.pdf 5; cap pdf
 tap "Plus"; sleep 1; cap pdf_outils; retour
 tap "Rechercher"; sleep 2; adb shell input text "comptable"; sleep 3; cap pdf_recherche; tap "Page 1"; sleep 3; cap pdf_surligne; retour
 tap "Modifier"; sleep 3; cap pdf_edition; tap "Corriger"; sleep 3; adb shell input tap 330 678; sleep 2; cap pdf_corriger; adb shell input text "2"; tap "Corriger"; sleep 1; cap pdf_corrige; tap "Formes"; sleep 1; adb shell input swipe 300 900 700 1100 400; sleep 1; cap pdf_formes
-tap "Masquer"; adb shell input swipe 200 640 600 760 400; sleep 1; tap "Enregistrer"; tap "Enregistrer une copie"; sleep 5; cap pdf_masque; retour; retour; retour
+adb shell input swipe 950 2230 200 2230 300; sleep 1; tap "Masquer"; adb shell input swipe 200 640 600 760 400; sleep 1; tap "Enregistrer"; tap "Enregistrer une copie"; sleep 5; cap pdf_masque; retour; retour; retour
 adb shell am start -W -n $P/.MainActivity; sleep 3; cap accueil
 tap "Actions"; sleep 1; cap actions; retour
 tap "Fichiers"; sleep 1; cap fichiers; tap "Outils"; sleep 1; cap outils; tap "Réglages"; sleep 1; cap reglages

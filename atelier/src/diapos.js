@@ -107,5 +107,8 @@ exposer({
   finImpression() { impression = false; pile.style.width = ''; vues.forEach((x, i) => { x.t.style.transform = `scale(${cartes[i].clientWidth / L})`; }); }
 });
 if (P.page) aller(P.page);
+montrer(P.page); montrer(P.page + 1);
+// n'annonce le document que lorsque la première diapo est dessinée
+await new Promise(z => { requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(z, 30))); setTimeout(z, 1500); });
 pont.charge(JSON.stringify({ pages: N }));
 pont.page(P.page + 1, N);
