@@ -13,7 +13,9 @@
 <script type="module">
   const m = new URLSearchParams(location.search).get('m');
   const signaler = e => window.AllBlue?.erreur(String(e?.message || e));
-  addEventListener('error', e => console.log('erreur', e.message));
+  addEventListener('error', e => console.log('erreur', e.message, e.filename, e.lineno));
+  addEventListener('unhandledrejection', e => console.log('rejet', e.reason?.stack || e.reason));
+  await import('./prothese.js');
   ({ word: () => import('./word.js'), excel: () => import('./excel.js'),
      powerpoint: () => import('./powerpoint.js'), diapos: () => import('./diapos.js') })[m]().catch(signaler);
 </script>

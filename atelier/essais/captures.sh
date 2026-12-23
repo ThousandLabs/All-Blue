@@ -7,6 +7,8 @@ adb shell appops set $P MANAGE_EXTERNAL_STORAGE allow
 adb shell mkdir -p /sdcard/Documents/Cours
 for f in atelier/essais/docs/*; do adb push "$f" /sdcard/Documents/Cours/ >/dev/null; done
 adb shell settings put global window_animation_scale 0
+adb shell settings put global hide_error_dialogs 1
+adb shell dumpsys package com.google.android.webview | grep -m1 versionName
 adb logcat -c
 n=0
 cap() { n=$((n+1)); adb exec-out screencap -p > "captures/$(printf %02d $n)_$1.png"; }
@@ -45,13 +47,13 @@ ouvrir rapport.doc 8; cap doc_ancien; retour
 ouvrir lettre.pdf 5; cap pdf
 tap "Plus"; sleep 1; cap pdf_outils; retour
 tap "Rechercher"; sleep 2; adb shell input text "comptable"; sleep 3; cap pdf_recherche; tap "Page 1"; sleep 3; cap pdf_surligne; retour
-tap "Modifier"; sleep 3; cap pdf_edition; tap "Corriger"; sleep 3; adb shell input tap 420 640; sleep 2; cap pdf_corriger
+tap "Modifier"; sleep 3; cap pdf_edition; tap "Corriger"; sleep 3; adb shell input tap 250 636; sleep 2; cap pdf_corriger
 tap "Annuler"; tap "Formes"; sleep 1; adb shell input swipe 300 900 700 1100 400; sleep 1; cap pdf_formes
 retour; tap "Quitter"; retour; retour; retour
 adb shell am start -W -n $P/.MainActivity; sleep 3; cap accueil
 tap "Actions"; sleep 1; cap actions; retour
 tap "Fichiers"; sleep 1; cap fichiers; tap "Outils"; sleep 1; cap outils; tap "Réglages"; sleep 1; cap reglages
 tap "Accueil"; tap "Diapos"; sleep 1; adb shell input text "Essai"; tap "Créer" 1; sleep 14; cap nouveau_pptx
-adb logcat -d -s Atelier:* AndroidRuntime:E chromium:E | tail -150 > captures/journal.txt
+adb logcat -d -v brief -s Atelier:* AndroidRuntime:E | grep -v PARTIAL_OLE | tail -400 > captures/journal.txt
 adb shell pidof $P >> captures/journal.txt
 true

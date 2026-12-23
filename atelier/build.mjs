@@ -32,7 +32,7 @@ const allegement = {
 };
 
 const r = await build({
-  entryPoints: ['src/word.js', 'src/excel.js', 'src/powerpoint.js', 'src/diapos.js'],
+  entryPoints: ['src/prothese.js', 'src/word.js', 'src/excel.js', 'src/powerpoint.js', 'src/diapos.js'],
   bundle: true, splitting: true, format: 'esm', minify: true, outdir: sortie,
   chunkNames: 'm/[hash]', target: 'chrome100', legalComments: 'none', logLevel: 'error', metafile: true,
   external: ['pdfjs-dist', 'pdfjs-dist/*'], plugins: [allegement],
