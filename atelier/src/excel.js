@@ -1,7 +1,7 @@
 import './francais.js';
 import { mountEditor } from 'xlsx-vanilla-viewer';
 import { exportXlsxPdf } from 'ooxml-core/xlsx/pdf-export';
-import { Bold, Italic, Underline, AArrowUp, AArrowDown, Baseline, PaintBucket, Grid2x2, TextAlignStart, TextAlignCenter, TextAlignEnd, TableCellsMerge, WrapText, Percent, DecimalsArrowLeft, DecimalsArrowRight, Sigma, ArrowDownUp, LayoutGrid, Search, BetweenHorizontalStart, Trash2, ChartColumn, Banknote } from 'lucide';
+import { Bold, Italic, Underline, AArrowUp, AArrowDown, Baseline, PaintBucket, Grid2x2, TextAlignStart, TextAlignCenter, TextAlignEnd, TableCellsMerge, WrapText, Percent, DecimalsArrowLeft, DecimalsArrowRight, Sigma, ArrowDownUp, LayoutGrid, Search, BetweenHorizontalStart, Trash2, ChartColumn, Banknote, Keyboard } from 'lucide';
 import { P, cadre, pont, octets, envoyer, polices, installerBarre, montrerBarre, styler, pincer, exposer } from './commun.js';
 
 const donnees = await octets();
@@ -30,8 +30,16 @@ const parNom = n => [...r.querySelectorAll('button')].find(b => b.getAttribute('
 const basculer = v => { ruban = v ?? !ruban; el.toggleAttribute('data-ruban', ruban); window.dispatchEvent(new Event('resize')); };
 const onglet = k => r.querySelector(`[role=tab][aria-controls="xve-panel-${k}"],[role=tab][data-tab="${k}"]`)?.click();
 
+/** Ouvre la cellule choisie avec le clavier (comme un double appui). */
+function saisir() {
+  el.focusGrid?.();
+  let a = document.activeElement; while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
+  (a || el).dispatchEvent(new KeyboardEvent('keydown', { key: 'F2', code: 'F2', keyCode: 113, bubbles: true, composed: true, cancelable: true }));
+}
+
 installerBarre([
-  { icone: LayoutGrid, nom: 'Tous les outils', texte: 'Tout', classe: 'tous', faire: () => basculer() }, '|',
+  { icone: LayoutGrid, nom: 'Tous les outils', texte: 'Tout', classe: 'tous', faire: () => basculer() },
+  { icone: Keyboard, nom: 'Saisir dans la cellule', faire: saisir }, '|',
   { icone: Bold, nom: 'Gras', faire: agir('home.bold'), etat: presse('home.bold') },
   { icone: Italic, nom: 'Italique', faire: agir('home.italic'), etat: presse('home.italic') },
   { icone: Underline, nom: 'Souligné', faire: agir('home.underline'), etat: presse('home.underline') },
