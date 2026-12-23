@@ -411,6 +411,8 @@ fun AtelierScreen(doc: Doc, commencerEdition: Boolean = false) {
                     modifier = Modifier.fillMaxSize(),
                     factory = { ctx ->
                         WebView(ctx).apply {
+                            // sans taille imposée, Android calcule une page de hauteur nulle
+                            layoutParams = android.view.ViewGroup.LayoutParams(-1, -1)
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
                             settings.allowFileAccess = false
@@ -478,7 +480,7 @@ fun AtelierScreen(doc: Doc, commencerEdition: Boolean = false) {
                 onClick = { modifier() },
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = if (doc.type == DocType.EXCEL) 72.dp else 18.dp),
                 containerColor = Accent, contentColor = LocalPalette.current.onAccent, shape = RoundedCornerShape(18.dp),
-                icon = { Icon(Icons.Outlined.Edit, null) }, text = { Text("Modifier") }
+                icon = { Icon(Icons.Outlined.Edit, "Modifier") }, text = { Text("Modifier") }
             )
         }
     }

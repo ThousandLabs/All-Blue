@@ -82,4 +82,3 @@ mode(!P.lecture);
 pont.charge(JSON.stringify({ pages: e.getPageCount() }));
 setTimeout(pages, 400);
 
-setTimeout(() => { const t = [cadre, el, ...r.children].map(x => x.tagName + '.' + x.className + ' ' + Math.round(x.getBoundingClientRect().width) + 'x' + Math.round(x.getBoundingClientRect().height) + ' ' + getComputedStyle(x).display); console.log('mesures', innerWidth, innerHeight, t.join(' | ')); }, 1500);
