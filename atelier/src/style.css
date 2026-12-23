@@ -1,0 +1,51 @@
+/* Atelier All Blue : habillage commun aux Word, Excel et PowerPoint */
+:root { --accent: #2f6fe0; --fond: #e7eaf0; --barre: #ffffff; --texte: #151b27; --doux: #5f6878; --trait: #d3d9e3; --creux: #eef1f6; }
+:root.nuit { --fond: #10141d; --barre: #1a2233; --texte: #edf1f8; --doux: #9aa6bd; --trait: #34425f; --creux: #243049; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--fond); color: var(--texte); font-family: system-ui, Roboto, sans-serif; overscroll-behavior: none; }
+body { display: flex; flex-direction: column; }
+#cadre { flex: 1; min-height: 0; position: relative; }
+[hidden] { display: none !important; }
+
+/* Barre d'outils rapide */
+#barre { display: flex; gap: 2px; align-items: center; background: var(--barre); border-top: 1px solid var(--trait); padding: 5px 6px; overflow-x: auto; scrollbar-width: none; flex: none; }
+#barre::-webkit-scrollbar { display: none; }
+#barre button { flex: none; min-width: 42px; height: 42px; border: 0; border-radius: 11px; background: none; color: var(--texte); display: inline-flex; align-items: center; justify-content: center; padding: 0 9px; font: 500 13px system-ui, Roboto, sans-serif; gap: 6px; }
+#barre button:active { background: var(--creux); }
+#barre button.actif { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+#barre button.tous { position: sticky; left: 0; background: var(--accent); color: #fff; z-index: 1; }
+#barre i { flex: none; width: 1px; height: 24px; background: var(--trait); margin: 0 5px; }
+#barre svg { width: 21px; height: 21px; }
+#barre .pastille { position: relative; }
+#barre .pastille::after { content: ''; position: absolute; left: 11px; right: 11px; bottom: 6px; height: 3px; border-radius: 2px; background: var(--c, var(--accent)); }
+
+/* Nuancier */
+#nuancier { flex: none; background: var(--barre); border-top: 1px solid var(--trait); padding: 10px 12px; display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; }
+#nuancier button { aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--trait); padding: 0; }
+#nuancier button.vide { background: linear-gradient(135deg, #fff 46%, #d62828 46% 54%, #fff 54%); }
+
+/* Lecture des diapos */
+#cadre.diapos { overflow: auto; }
+.pile { padding: 12px 10px 28px; display: flex; flex-direction: column; gap: 14px; }
+.diapo { position: relative; background: #fff; border-radius: 6px; overflow: hidden; box-shadow: 0 1px 2px rgb(10 20 50 / 12%), 0 6px 18px rgb(10 20 50 / 10%); width: 100%; }
+.diapo { scroll-margin-top: 12px; }
+.diapo .toile { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.legende { font: 500 12px system-ui, Roboto, sans-serif; color: var(--doux); margin: -6px 4px 2px; display: flex; justify-content: space-between; gap: 12px; }
+.trouve { outline: 3px solid var(--accent); outline-offset: 1px; }
+
+/* Présentation */
+#scene { position: fixed; inset: 0; background: #000; z-index: 50; touch-action: none; user-select: none; }
+#scene .page { position: absolute; background: #fff; overflow: hidden; transition: opacity .22s ease; }
+#scene .toile { transform-origin: 0 0; }
+#scene .infos { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; padding: 10px 14px 14px; color: #fff; font: 500 13px system-ui, Roboto, sans-serif; background: linear-gradient(transparent, rgb(0 0 0 / 65%)); transition: opacity .3s; }
+#scene.sobre .infos { opacity: 0; pointer-events: none; }
+#scene .infos button { background: rgb(255 255 255 / 18%); color: #fff; border: 0; border-radius: 18px; height: 36px; padding: 0 16px; font: inherit; }
+
+@media print {
+  html, body { height: auto; background: #fff; display: block; }
+  #cadre, #cadre.diapos { overflow: visible; }
+  .pile { padding: 0; gap: 0; display: block; }
+  .legende, #barre, #reserve { display: none !important; }
+  .diapo { box-shadow: none; border-radius: 0; break-after: page; break-inside: avoid; }
+  .diapo:nth-last-child(2) { break-after: auto; }
+}

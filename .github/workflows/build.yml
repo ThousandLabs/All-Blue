@@ -21,6 +21,14 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # Word, Excel et PowerPoint : atelier assemblé à partir du dossier atelier/ (versions figées par package-lock.json)
+      - name: Assembler l'atelier bureautique
+        run: cd atelier && npm ci --no-audit --no-fund && node build.mjs
+
       # Le mot de passe de la clé de signature est un « secret » GitHub (Settings › Secrets and variables › Actions) :
       # il n'apparaît jamais dans le dépôt. Le fichier signing/allblue.p12 est chiffré avec ce mot de passe.
       - name: Compiler

@@ -26,6 +26,9 @@ enum class DocType(val label: String) {
 private val EXT = mapOf(
     "pdf" to DocType.PDF,
     "docx" to DocType.WORD, "docm" to DocType.WORD, "dotx" to DocType.WORD,
+    "doc" to DocType.WORD, "rtf" to DocType.WORD, "odt" to DocType.WORD,
+    "xls" to DocType.EXCEL, "ods" to DocType.EXCEL, "xltx" to DocType.EXCEL,
+    "ppt" to DocType.POWERPOINT, "pps" to DocType.POWERPOINT, "potx" to DocType.POWERPOINT,
     "xlsx" to DocType.EXCEL, "xlsm" to DocType.EXCEL,
     "pptx" to DocType.POWERPOINT, "ppsx" to DocType.POWERPOINT, "pptm" to DocType.POWERPOINT,
     "epub" to DocType.EPUB,
@@ -133,15 +136,40 @@ object Files {
         return f
     }
 
+    /** Nom libre à côté de [base], avec l'extension [ext] : « cours.pdf », « cours (2).pdf »… */
+    fun freeName(base: File, ext: String): File {
+        val dir = if (base.parentFile?.canWrite() == true && !base.absolutePath.startsWith("/data/")) base.parentFile!! else outputFolder()
+        var f = File(dir, "${base.nameWithoutExtension}.$ext")
+        var i = 2
+        while (f.exists()) { f = File(dir, "${base.nameWithoutExtension} ($i).$ext"); i++ }
+        return f
+    }
+
+    /** Crée un document vierge à partir d'un modèle de l'appli. */
+    fun createFrom(context: Context, modele: String, nom: String): File {
+        val ext = modele.substringAfterLast('.')
+        val out = freeName(File(outputFolder(), sanitize(nom.trim().ifEmpty { "Document" }) + "." + ext), ext)
+        context.assets.open("modeles/$modele").use { i -> out.outputStream().use { i.copyTo(it) } }
+        return out
+    }
+
+    /** Renomme un fichier en gardant son extension. Renvoie null si le nom est déjà pris ou refusé. */
+    fun rename(file: File, nom: String): File? {
+        val out = File(file.parentFile, sanitize(nom.trim()) + if (file.extension.isEmpty()) "" else "." + file.extension)
+        if (nom.isBlank() || out.exists() || !file.renameTo(out)) return null
+        Prefs.movePath(file.absolutePath, out.absolutePath)
+        return out
+    }
+
     /** Copie de secours de l'original avant modification. On garde les 40 dernières. */
-    fun backup(context: Context, file: File) {
-        if (!Feature.BACKUP.enabled || !file.exists()) return
-        runCatching {
+    fun backup(context: Context, file: File, toujours: Boolean = false): Boolean {
+        if ((!toujours && !Feature.BACKUP.enabled) || !file.exists()) return false
+        return runCatching {
             val dir = backupDir(context)
             val stamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.FRANCE).format(Date())
             file.copyTo(File(dir, "${stamp}__${file.name}"), overwrite = true)
             dir.listFiles()?.sortedByDescending { it.lastModified() }?.drop(40)?.forEach { it.delete() }
-        }
+        }.isSuccess
     }
 
     fun backupDir(context: Context) = File(context.filesDir, "secours").apply { mkdirs() }
@@ -174,7 +202,13 @@ object Files {
     fun uriFor(context: Context, file: File): Uri =
         FileProvider.getUriForFile(context, "${context.packageName}.fichiers", file)
 
-    fun mimeOf(file: File): String = when (typeOf(file.name)) {
+    fun mimeOf(file: File): String = when (file.extension.lowercase()) {
+        "doc" -> "application/msword"; "xls" -> "application/vnd.ms-excel"; "ppt", "pps" -> "application/vnd.ms-powerpoint"
+        "rtf" -> "application/rtf"; "odt" -> "application/vnd.oasis.opendocument.text"; "ods" -> "application/vnd.oasis.opendocument.spreadsheet"
+        else -> mimeParType(file)
+    }
+
+    private fun mimeParType(file: File): String = when (typeOf(file.name)) {
         DocType.PDF -> "application/pdf"
         DocType.WORD -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         DocType.EXCEL -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

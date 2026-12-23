@@ -7,7 +7,7 @@ Une appli **Thousand Labs** · Page officielle : https://github.com/ThousandLabs
 ## Ce qu'elle lit
 
 PDF, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), EPUB, fichiers texte (.txt, .csv…) et images.
-Les anciens formats Office (.doc, .xls, .ppt) ne sont pas pris en charge : All Blue propose alors de les ouvrir avec une autre appli.
+Les anciens formats (.doc, .xls, .ppt) ainsi que .rtf, .odt et .ods s'ouvrent aussi ; ils sont enregistrés au format actuel, sans toucher à l'original.
 
 ## Fonctions
 
@@ -18,12 +18,15 @@ Les anciens formats Office (.doc, .xls, .ppt) ne sont pas pris en charge : All B
 - Mode texte adaptatif : le texte du PDF se remet à la largeur de l'écran, taille réglable.
 - Lecture à voix haute hors ligne, avec la voix française du téléphone (vitesse réglable).
 - Recherche dans le document, sommaire cliquable, favoris.
-- PowerPoint fidèles à l'original (couleurs, fonds, formes, tableaux, polices aux mêmes dimensions qu'Office : le texte reste dans ses cadres), onglets de feuilles pour les Excel, chapitres pour les EPUB.
-- Mode présentation plein écran pour les PowerPoint : une diapo à la fois, glisser ou toucher les bords pour avancer.
+- PowerPoint, Word et Excel affichés comme dans Office : dégradés, formes, graphiques, SmartArt, tableaux, vraies pages, polices aux mêmes dimensions.
+- Présentation plein écran, à l'horizontale, pour les PowerPoint.
+- Lecture confort des Word : texte adapté à la largeur de l'écran.
+- Mots recherchés surlignés dans les pages PDF.
 
 **Retouche des PDF**
-- Stylo, surligneur, texte, signature (dessinée une fois, réutilisable).
-- Masquage définitif d'une information (numéro, adresse…) avant envoi.
+- Stylo, surligneur, texte, formes, flèches, images, signature (dessinée une fois, réutilisable) ; annotations déplaçables, zoom pendant le travail.
+- Correction d'un texte existant, à sa place.
+- Masquage définitif d'une information : la page est refaite, l'ancien texte n'est plus dans le fichier.
 - Pages : pivoter, supprimer, réorganiser, extraire.
 - Scanner de documents : bords détectés, recadrage et netteté automatiques, plusieurs pages, PDF prêt à envoyer.
 - Fusion de plusieurs PDF, photos en PDF, compression pour WhatsApp.
@@ -33,9 +36,10 @@ Les anciens formats Office (.doc, .xls, .ppt) ne sont pas pris en charge : All B
 - Copie de secours automatique de l'original avant chaque modification.
 
 **Modification des fichiers Office**
-- Word : corriger, ajouter ou supprimer des paragraphes, mise en forme conservée.
-- Excel : modifier ou ajouter des cellules, formules à la française (=SOMME(A1:A5)), recalcul automatique.
-- PowerPoint : corriger les textes diapo par diapo.
+- Word : écriture directe dans la page, styles, listes, tableaux, images, en-têtes, commentaires.
+- Excel : saisie et formules à la française (=SOMME, =SI, =RECHERCHEV…), plus de 500 fonctions, graphiques, tri, filtres, feuilles.
+- PowerPoint : textes, images, formes, tableaux et graphiques à déplacer et à modifier, diapos à ajouter, copier ou ranger, notes.
+- Création de documents Word, Excel, PowerPoint et de notes.
 
 **Documents scannés (OCR, hors ligne)**
 - Reconnaissance du texte des PDF scannés : recherche, mode texte, voix et conversion en Word deviennent possibles.
@@ -44,11 +48,13 @@ Les anciens formats Office (.doc, .xls, .ppt) ne sont pas pris en charge : All B
 
 **Conversion et partage**
 - PDF vers Word (.docx modifiable).
-- Word, Excel, PowerPoint et EPUB vers PDF (menu > Exporter en PDF).
+- Word, Excel et PowerPoint vers PDF en un geste (menu > Convertir en PDF).
 - Envoyer seulement certaines pages, ou une page en image.
 - Impression.
 
 **Retrouver ses fichiers**
+- Accueil avec aperçu des documents, reprise de la dernière lecture, filtres par type, grille ou liste.
+- Renommer, dupliquer, supprimer (avec copie de secours), trier par date, nom ou taille.
 - Récents sans doublons (un document ouvert souvent n'apparaît qu'une fois et remonte en haut), favoris, raccourci Documents WhatsApp, Téléchargements, tout le stockage.
 - « Tous mes documents » : tous les PDF, Word, Excel… du téléphone, filtrables par type.
 - Recherche par nom, et dans le contenu des documents.
@@ -71,6 +77,7 @@ Les mises à jour suivantes s'installent depuis l'appli (Réglages > Mises à jo
 
 ## Nouveautés
 
+- **Version 8** : la grande refonte. PowerPoint, Word et Excel passent sur un nouvel atelier : affichage fidèle et vraie modification dans la page, création de documents, conversion directe en PDF, anciens formats .doc, .xls et .ppt, nombres et formules à la française. PDF : correction de texte, formes, images, gomme, déplacement des annotations, zoom, mots recherchés surlignés ; le masquage supprime désormais réellement l'information du fichier. Nouvel accueil avec aperçus, actions sur les fichiers et tri.
 - **Version 7** : icône changeante fiable : elle change toute seule à l'heure de chaque tranche (réveil Android, même après un redémarrage ou un changement d'heure, et à l'extinction de l'écran) ; bouton « Autoriser en arrière-plan » dans Réglages > Apparence, indispensable sur les téléphones Tecno.
 - **Version 6** : scanner de documents (Outils > Scanner un document) : la feuille est détectée et recadrée toute seule, plusieurs pages, PDF rangé dans Documents/All Blue. Formulaires PDF remplissables, numéros de page et filigrane (menu d'un PDF).
 - **Version 5** : PowerPoint affichés fidèlement : couleurs du thème, fonds de diapo, formes rondes et arrondies, transparence, textes des modèles bien placés, puces, tableaux en couleur ; plus aucun texte qui se superpose.
@@ -82,4 +89,5 @@ Les mises à jour suivantes s'installent depuis l'appli (Réglages > Mises à jo
 ## Technique
 
 Kotlin + Jetpack Compose. Affichage des PDF par le moteur intégré à Android (PDFium) ; modifications par PDFBox (licence Apache 2.0) ; reconnaissance du texte par ML Kit (hors ligne).
+Word, Excel et PowerPoint : dossier `atelier/`, assemblé avec des bibliothèques libres (ooxml, pptx-renderer, polices SIL OFL ; détail dans `atelier/LICENCES.txt`), affiché dans une page locale qui n'a accès à aucun réseau.
 L'APK est compilé et publié automatiquement par GitHub Actions à chaque envoi sur `main`.
