@@ -249,9 +249,6 @@ fun OfficeScreen(doc: Doc, onAtelier: (() -> Unit)? = null) {
                         WebView(ctx).apply {
                             settings.javaScriptEnabled = true
                             settings.allowFileAccess = true
-                            // document reçu : aucune connexion, il ne peut ni prévenir quelqu'un ni charger quoi que ce soit
-                            settings.blockNetworkLoads = true
-                            settings.allowContentAccess = false
                             settings.builtInZoomControls = true
                             settings.displayZoomControls = false
                             settings.useWideViewPort = true
@@ -263,10 +260,7 @@ fun OfficeScreen(doc: Doc, onAtelier: (() -> Unit)? = null) {
                                 // les liens internes d'un EPUB s'ouvrent dans le lecteur, les liens web ne s'ouvrent pas
                                 override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean {
                                     if (request.url.toString() == "allblue://quitter") { presenting = false; return true }
-                                    // et seulement vers le livre ouvert, pas vers les autres fichiers du téléphone
-                                    val cible = request.url.path?.let { runCatching { java.io.File(it).canonicalPath }.getOrNull() }
-                                    val racine = runCatching { context.cacheDir.canonicalPath + "/" }.getOrNull()
-                                    return request.url.scheme != "file" || cible == null || racine == null || !cible.startsWith(racine)
+                                    return request.url.scheme != "file"
                                 }
                             }
                             webView = this

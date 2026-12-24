@@ -46,4 +46,4 @@ jobs:
           git checkout --orphan captures-tmp && git rm -rfq --cached . && mkdir -p sortie && cp -r /tmp/c/* sortie/ || true
           git -c user.name="Thousand Labs" -c user.email="thousandlabs@users.noreply.github.com" add -f sortie
           git -c user.name="Thousand Labs" -c user.email="thousandlabs@users.noreply.github.com" commit -qm "Captures de contrôle [skip ci]"
-          git push -f origin HEAD:refs/heads/captures-${{ matrix.api }}
+          git push -f origin HEAD:refs/heads/captures-avant
