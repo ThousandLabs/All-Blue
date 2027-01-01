@@ -27,6 +27,7 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+        <package android:name="com.thousandlabs.atlas" />
     </queries>
 
     <application
@@ -162,6 +163,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+
+        <!-- Porte de l'assistant Atlas : l'appelant est reconnu à son certificat dans Porte.kt, tous les autres sont refusés -->
+        <provider
+            android:name=".Porte"
+            android:authorities="com.thousandlabs.allblue.porte"
+            android:exported="true"
+            android:grantUriPermissions="false"
+            tools:ignore="ExportedContentProvider" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

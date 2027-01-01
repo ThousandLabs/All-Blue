@@ -705,6 +705,7 @@ private fun IconChoice(selected: Boolean, label: String, onClick: () -> Unit, co
 
 /** Guide intégré : questions fréquentes et réponses. */
 private val GUIDE = listOf(
+    "Commander All Blue avec Atlas" to "Si l'assistant Atlas est installé, dites-lui par exemple « va sur All Blue, trouve-moi le document Introduction au marketing », « lis-le à voix haute », « va à la page 12 », « cherche le mot segmentation » ou « projette-le au tableau ». Atlas ne voit que le nom des documents, jamais leur contenu. Pour l'interdire : Réglages > Obéir à Atlas.",
     "Zoomer sur une page" to "Écartez deux doigts, ou touchez deux fois l'endroit à agrandir. Touchez deux fois à nouveau pour revenir.",
     "Aller directement à une page" to "Faites glisser la barre en bas de l'écran, ou touchez « Page x sur y » en haut et tapez le numéro.",
     "Lire plus confortablement" to "Bouton « Texte » : le texte se remet à la largeur de l'écran, et sa taille se règle en bas. Menu (trois points) > Couleur de lecture pour le mode nuit ou sépia.",

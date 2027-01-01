@@ -179,7 +179,8 @@ enum class Feature(val key: String, val label: String, val description: String, 
     BACKUP("f_backup", "Copie de secours automatique", "Garde l'original avant chaque modification.", true),
     RESUME("f_resume", "Reprendre à la dernière page", "Rouvre chaque document là où vous l'aviez laissé.", true),
     KEEP_SCREEN("f_screen", "Garder l'écran allumé", "Pendant la lecture d'un document.", true),
-    WHATSAPP("f_whatsapp", "Raccourci Documents WhatsApp", "Affiche les fichiers reçus sur WhatsApp dans Parcourir.", true);
+    WHATSAPP("f_whatsapp", "Raccourci Documents WhatsApp", "Affiche les fichiers reçus sur WhatsApp dans Parcourir.", true),
+    ATLAS("porte_atlas", "Obéir à Atlas", "L'assistant Atlas peut chercher un document par son nom, l'ouvrir et commander la lecture.", true);
 
     val enabled: Boolean get() = Prefs.getBool(key, default)
 }

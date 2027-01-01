@@ -303,6 +303,26 @@ fun PdfScreen(doc: Doc) {
     }
     DisposableEffect(Unit) { onDispose { tts.shutdown() } }
 
+    // ---------- Ordres d'Atlas (Porte.kt) ----------
+    var motAtlas by remember { mutableStateOf("") }
+    val chemin = doc.file.absolutePath
+    LaunchedEffect(Unit) {
+        snapshotFlow { listState.firstVisibleItemIndex to speakingPage }.collect { (p, l) -> com.thousandlabs.allblue.Lecteur.etat = com.thousandlabs.allblue.Lecteur.Etat(chemin, p, eng.pageCount, l >= 0) }
+    }
+    DisposableEffect(Unit) { onDispose { if (com.thousandlabs.allblue.Lecteur.etat?.chemin == chemin) com.thousandlabs.allblue.Lecteur.etat = null } }
+    suspend fun obeir(o: com.thousandlabs.allblue.Lecteur.Ordre) {
+        when (o.quoi) {
+            "page" -> { textMode = false; listState.scrollToItem(o.n.coerceIn(0, eng.pageCount - 1)) }
+            "pause" -> tts.stop()
+            "mot" -> motAtlas = o.mot
+            "lire" -> if (speakingPage < 0) { val t = ensureTexts(); if (t.all { it.isBlank() }) askOcr = true else tts.start(t, listState.firstVisibleItemIndex) }
+        }
+    }
+    LaunchedEffect(Unit) {
+        com.thousandlabs.allblue.Lecteur.prendre(chemin)?.let { obeir(it) }
+        com.thousandlabs.allblue.Lecteur.ordres.collect { obeir(it) }
+    }
+
     // ---------- Fenêtres ----------
     var showMenu by remember { mutableStateOf(false) }
     var surligne by remember { mutableStateOf("") }
@@ -598,12 +618,14 @@ fun PdfScreen(doc: Doc) {
             })
     }
 
+    if (motAtlas.isNotEmpty() && !showSearch) showSearch = true
     if (showSearch) {
         SearchDialog(
+            depart = motAtlas,
             loadTexts = { ensureTexts() },
-            onOcr = { showSearch = false; askOcr = true },
-            onDismiss = { showSearch = false },
-            onPick = { p, q -> showSearch = false; textMode = false; surligne = q; scope.launch { listState.scrollToItem(p) } }
+            onOcr = { showSearch = false; motAtlas = ""; askOcr = true },
+            onDismiss = { showSearch = false; motAtlas = "" },
+            onPick = { p, q -> showSearch = false; motAtlas = ""; textMode = false; surligne = q; scope.launch { listState.scrollToItem(p) } }
         )
     }
 
@@ -922,8 +944,8 @@ internal fun reflow(t: String): String {
 }
 
 @Composable
-private fun SearchDialog(loadTexts: suspend () -> List<String>, onOcr: () -> Unit, onDismiss: () -> Unit, onPick: (Int, String) -> Unit) {
-    var query by remember { mutableStateOf("") }
+private fun SearchDialog(depart: String = "", loadTexts: suspend () -> List<String>, onOcr: () -> Unit, onDismiss: () -> Unit, onPick: (Int, String) -> Unit) {
+    var query by remember { mutableStateOf(depart) }
     var texts by remember { mutableStateOf<List<String>?>(null) }
     LaunchedEffect(Unit) { texts = loadTexts() }
     val folded = remember(texts) { texts?.map { fold(it) } }

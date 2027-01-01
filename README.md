@@ -77,6 +77,7 @@ Les mises à jour suivantes s'installent depuis l'appli (Réglages > Mises à jo
 
 ## Nouveautés
 
+- **Version 9** : All Blue obéit à Atlas, l'assistant de Thousand Labs : trouver un document par son nom, l'ouvrir, aller à une page, chercher un mot, lire à voix haute, reprendre où l'on s'était arrêté, ou le projeter au tableau par Sunny Deck. Seul le vrai Atlas est accepté, il ne voit jamais le contenu des documents, et un interrupteur permet de l'interdire.
 - **Version 8** : la grande refonte. PowerPoint, Word et Excel passent sur un nouvel atelier : affichage fidèle et vraie modification dans la page, création de documents, conversion directe en PDF, anciens formats .doc, .xls et .ppt, nombres et formules à la française. PDF : correction de texte, formes, images, gomme, déplacement des annotations, zoom, mots recherchés surlignés ; le masquage supprime désormais réellement l'information du fichier. Nouvel accueil avec aperçus, actions sur les fichiers et tri.
 - **Version 7** : icône changeante fiable : elle change toute seule à l'heure de chaque tranche (réveil Android, même après un redémarrage ou un changement d'heure, et à l'extinction de l'écran) ; bouton « Autoriser en arrière-plan » dans Réglages > Apparence, indispensable sur les téléphones Tecno.
 - **Version 6** : scanner de documents (Outils > Scanner un document) : la feuille est détectée et recadrée toute seule, plusieurs pages, PDF rangé dans Documents/All Blue. Formulaires PDF remplissables, numéros de page et filigrane (menu d'un PDF).

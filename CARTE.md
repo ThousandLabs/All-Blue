@@ -5,6 +5,7 @@ Sources : `app/src/main/java/com/thousandlabs/allblue/` (abrégé `K/`) et `atel
 | Sujet | Fichier | Repère |
 |---|---|---|
 | Écrans, navigation, ouverture depuis une autre appli | K/MainActivity.kt | `Screen`, `Nav`, `handleIntent` |
+| Porte d'Atlas : chercher, ouvrir, prêter, lecture ; ordres au lecteur PDF | K/Porte.kt ; K/pdf/PdfScreen.kt | `faire`, `chercher`, `Lecteur`, `obeir` ; vérifie le certificat d'Atlas ; réponse JSON dans `r` ; ne rend jamais un contenu |
 | Types de fichiers, enregistrement, copies de secours, partage | K/data/Files.kt | `EXT`, `replaceDocument`, `siblingName`, `backup` |
 | Réglages, récents, favoris | K/data/Prefs.kt | `Feature`, `addRecent` |
 | Aperçus des documents | K/data/Vignettes.kt | `charger`, `capturer` |
