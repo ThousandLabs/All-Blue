@@ -23,6 +23,7 @@ object Prefs {
     val version: StateFlow<Int> = _version.asStateFlow()
 
     fun init(context: Context) {
+        if (this::sp.isInitialized) return // la porte d'Atlas a pu le faire avant
         sp = context.getSharedPreferences("lecteur", Context.MODE_PRIVATE)
         _recents.value = readList("recents")
         _favorites.value = readList("favorites").toSet()

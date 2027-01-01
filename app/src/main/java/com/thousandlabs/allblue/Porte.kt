@@ -44,7 +44,8 @@ object Lecteur {
  */
 class Porte : ContentProvider() {
     private val main = Handler(Looper.getMainLooper())
-    override fun onCreate() = true
+    /** Android ouvre cette porte avant que l'appli ait fini de démarrer : sans cette ligne, une première demande pouvait échouer. */
+    override fun onCreate(): Boolean { context?.let { Prefs.init(it.applicationContext ?: it) }; return true }
 
     private fun estAtlas(c: Context, uid: Int): Boolean = runCatching {
         val m = c.packageManager; val p = m.getPackagesForUid(uid); if (p == null || p.size != 1 || p[0] != ATLAS) return false
